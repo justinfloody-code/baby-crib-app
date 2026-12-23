@@ -1298,6 +1298,84 @@
   .care-form-actions{ display:flex; gap:10px; margin-top:22px; }
   .care-form-actions .btn{ flex:1; min-height:48px; }
   .side-pill{ font: var(--md-type-label-sm); padding:3px 9px; border-radius:var(--md-shape-full); background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
+
+  /* ==================== Labor mode ==================== */
+  :root{ --labor-mild:#e09a78; --labor-moderate:#bd5a34; --labor-strong:#75280f; }
+  :root[data-theme="dark"]{ --labor-mild:#8a4a30; --labor-moderate:#cf7a52; --labor-strong:#f7c9ae; }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme]){ --labor-mild:#8a4a30; --labor-moderate:#cf7a52; --labor-strong:#f7c9ae; }
+  }
+  .labor-page{ max-width:560px; margin:0 auto; }
+  .labor-top{ display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; }
+  .labor-top h1{ font: var(--md-type-title-lg); }
+  .labor-link{ background:none; border:none; padding:8px 0; min-height:44px; color:var(--md-primary); font: var(--md-type-label-lg); cursor:pointer; text-align:left; }
+  .labor-link.danger{ color:var(--md-error); }
+  .labor-link:focus-visible, .labor-main:focus-visible, .labor-live:focus-visible{ outline:3px solid var(--md-on-surface); outline-offset:3px; }
+  /* Stays in view while the list or graph below it scrolls. */
+  .labor-overview{ position:sticky; top:0; z-index:15; background:var(--md-surface); padding:6px 0 10px; }
+  .labor-overview > div{ background:var(--md-surface-container-lowest); border:1px solid var(--md-outline-variant); border-radius:var(--md-shape-md); padding:10px 14px 12px; }
+  .labor-overview-head{ font: var(--md-type-body-sm); font-size:13px; color:var(--md-on-surface-variant); }
+  .labor-overview-head b{ color:var(--md-on-surface); }
+  .labor-stats{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; margin-top:6px; }
+  .labor-stats span{ display:block; font: var(--md-type-body-sm); color:var(--md-on-surface-variant); }
+  .labor-stats b{ display:block; font: var(--md-type-title-lg); line-height:1.25; color:var(--md-on-surface); font-variant-numeric:tabular-nums; }
+  .labor-action{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:12px 0 4px; }
+  .labor-main{
+    width:210px; height:210px; border-radius:50%; border:none; cursor:pointer; padding:16px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+    background:var(--md-primary-container); color:var(--md-on-primary-container); box-shadow:var(--md-elevation-2);
+    font: 700 25px/1.2 'Public Sans',sans-serif; touch-action:manipulation; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;
+  }
+  .labor-main:active{ transform:scale(.97); }
+  .labor-main.running{ background:var(--md-on-surface); color:var(--md-surface); }
+  .labor-main .timer{ font-size:52px; line-height:1; font-variant-numeric:tabular-nums; }
+  .labor-main small{ font-size:18px; font-weight:700; }
+  .labor-hint{ font: var(--md-type-body-md); color:var(--md-on-surface-variant); margin:12px 0 0; min-height:22px; font-variant-numeric:tabular-nums; }
+  /* Same height whether it holds the strength buttons or the links, so the page never jumps mid-contraction. */
+  .labor-after{ width:100%; min-height:92px; margin-top:8px; display:flex; flex-direction:column; justify-content:center; }
+  .labor-after p{ margin:0 0 8px; font: var(--md-type-label-lg); color:var(--md-on-surface); }
+  .labor-after .care-chips, .labor-events{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+  .labor-after .care-chip{ min-height:52px; padding:8px 4px; }
+  .labor-after .labor-links{ display:flex; justify-content:center; gap:28px; flex-wrap:wrap; }
+  .labor-events{ grid-template-columns:repeat(2, minmax(0,1fr)); margin:8px 0 18px; }
+  .labor-events .btn{ min-height:52px; padding:8px 10px; }
+  .labor-view{ display:flex; width:100%; margin-bottom:12px; }
+  .labor-view button{ flex:1; min-height:40px; }
+  .labor-dot{ width:12px; height:12px; border-radius:50%; flex-shrink:0; border:2px solid var(--md-outline); }
+  .labor-dot.mild{ background:var(--labor-mild); border-color:var(--labor-mild); }
+  .labor-dot.moderate{ background:var(--labor-moderate); border-color:var(--labor-moderate); }
+  .labor-dot.strong{ background:var(--labor-strong); border-color:var(--labor-strong); }
+  .care-legend i.labor-dot{ width:12px; height:12px; border-radius:50%; }
+  .care-legend i.labor-dot.event{ width:10px; height:10px; border-radius:2px; background:var(--md-on-surface); }
+  .labor-dot.event{ border-radius:2px; transform:rotate(45deg); width:10px; height:10px; margin:0 1px; background:var(--md-on-surface); border-color:var(--md-on-surface); }
+  .labor-chart{ position:relative; touch-action:pan-y; min-height:330px; }
+  .labor-chart svg{ display:block; }
+  .labor-chart text{ font: 400 12px 'Public Sans',sans-serif; fill:var(--md-on-surface-variant); }
+  .labor-chart .panel-title{ font-weight:700; fill:var(--md-on-surface); }
+  .labor-chart .grid{ stroke:var(--md-outline-variant); stroke-width:1; opacity:.6; }
+  .labor-chart .event-line{ stroke:var(--md-outline); stroke-width:1; stroke-dasharray:2 4; }
+  .labor-chart .event-mark{ fill:var(--md-on-surface); }
+  .labor-chart .cross{ stroke:var(--md-outline); stroke-width:1; }
+  .labor-chart polyline{ fill:none; stroke:var(--md-on-surface-variant); stroke-width:2; stroke-linejoin:round; }
+  .labor-chart .care-tip{ top:0; }
+  .labor-note{ font: var(--md-type-body-sm); font-size:13px; color:var(--md-on-surface-variant); margin:18px 0 0; }
+  .labor-foot{ display:flex; flex-wrap:wrap; gap:4px 24px; margin-top:10px; }
+  .labor-born{ background:var(--md-primary-container); color:var(--md-on-primary-container); border:none; }
+  .labor-born h2{ color:inherit; font: var(--md-type-headline-md); }
+  .labor-born p{ margin:4px 0 14px; }
+  .labor-born .btn{ background:var(--md-on-primary-container); color:var(--md-primary-container); min-height:48px; }
+  .labor-home{ display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; background:var(--md-primary-container); color:var(--md-on-primary-container); border:none; }
+  .labor-home h2{ color:inherit; }
+  .labor-home p{ margin:4px 0 0; font: var(--md-type-body-md); }
+  .labor-home .btn{ background:var(--md-on-primary-container); color:var(--md-primary-container); min-height:48px; }
+  .labor-live{
+    display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:52px; padding:10px 18px; margin:12px 0;
+    border:none; border-radius:var(--md-shape-md); cursor:pointer; text-align:left;
+    background:var(--md-on-surface); color:var(--md-surface); font: var(--md-type-body-md);
+  }
+  .labor-live b{ font: var(--md-type-label-lg); white-space:nowrap; }
+  .labor-end-options{ display:grid; gap:10px; }
+  .labor-end-options .btn{ min-height:56px; }
 </style>
 </head>
 <body>
@@ -2104,8 +2182,17 @@ async function saveHouseholdFields(fieldsObj){
   }
 }
 
+// Redrawing between a finger going down and coming up would replace the button and lose the tap,
+// so changes arriving from the other phone wait until the finger lifts.
+let pressedAt = 0, redrawAfterPress = false;
+document.addEventListener('pointerdown', () => { pressedAt = Date.now(); }, true);
+['pointerup','pointercancel'].forEach(type => document.addEventListener(type, () => setTimeout(() => {
+  pressedAt = 0;
+  if(redrawAfterPress){ redrawAfterPress = false; safeRerenderFromRemote(); }
+}, 60), true));
 function safeRerenderFromRemote(){
-  if(state.careForm) return; // the new data is already in state and shows once the form closes
+  if(Date.now() - pressedAt < 5000){ redrawAfterPress = true; return; }
+  if(state.careForm || state.laborForm) return; // the new data is already in state and shows once the form closes
   const contentEl = document.getElementById('tab-content');
   const active = document.activeElement;
   const typing = active && contentEl && contentEl.contains(active) && (['INPUT','TEXTAREA','SELECT'].includes(active.tagName) || active.isContentEditable);
@@ -2137,6 +2224,7 @@ function attachLiveSync(){
     if(val.catColors) state.catColors = val.catColors;
     if(val.sourceList) state.sourceList = val.sourceList;
     if(val.sourceColors) state.sourceColors = val.sourceColors;
+    applyLabor(val.labor);
     applyCare(val.care); // no `if`: a missing node means the last entry was deleted
     if(!state.checklists.some(c => c.id === state.activeChecklistId) && state.checklists.length){
       state.activeChecklistId = state.checklists[0].id;
@@ -2205,6 +2293,15 @@ let state = {
   careRange: {},        // History filter per tracker page, e.g. { feed: 'all' }; unset means Last 7 days
   careError: false,     // true when the last care read/write was refused
   online: true,
+  // Labor mode's log, synced under households/{code}/labor (see the Labor mode section).
+  laborLog: {},
+  laborError: false,
+  laborForm: null,      // the open add/edit/end form, if any
+  laborPast: null,      // id of the `end` entry of an earlier record being looked at
+  laborView: 'list',    // 'list' or 'graph'
+  laborRange: 'all',
+  laborShowAll: false,
+  laborTapAt: 0,
   namesGender: 'Girl',
   // Which of the 3 Names-page sections (Favorites / Maybe / Skipped) is currently shown — plain
   // per-device view state, same reasoning as namesGender: never synced, never in the fields[]
@@ -2488,8 +2585,9 @@ async function loadHousehold(){
     await saveHousehold('registry');
   }
 
-  await loadCare();
+  await Promise.all([loadCare(), loadLabor()]);
   state.side = openingSide();
+  if(activeLabor()) state.tab = 'labor'; // nobody should have to look for it mid-labor
 
   attachLiveSync();
 }
@@ -2582,6 +2680,14 @@ function renderSetup(){
 function renderApp(){
   const w = state.info.dueDate ? weeksFromDueDate(state.info.dueDate) : null;
 
+  // Labor mode takes the whole screen, with one way back to the rest of the app.
+  if(state.tab === 'labor'){
+    root.innerHTML = laborPageHTML();
+    bindTabEvents();
+    bindLaborEvents();
+    return;
+  }
+
   const navLinks = SIDE_TABS[state.side];
 
   root.innerHTML = `
@@ -2612,6 +2718,7 @@ function renderApp(){
         ${navLinks.map(l => `<button data-tab="${l.tab}" class="${state.tab===l.tab?'active':''}">${l.label}</button>`).join('')}
       </nav>
     </div>
+    ${laborLiveHTML()}
     <div id="tab-content"></div>
   `;
   root.querySelectorAll('.side-switch button').forEach(b => { b.onclick = () => setSide(b.dataset.side); });
@@ -2657,6 +2764,7 @@ function renderApp(){
 
   bindTabEvents();
   bindCareEvents();
+  bindLaborEvents();
 }
 
 function overviewHTML(w){
@@ -2774,6 +2882,7 @@ function overviewHTML(w){
     </div>
   </div>
   <div class="home-grid-wrap">
+    ${laborHomeHTML()}
     <div class="home-grid-row home-grid-row-full">
       <div class="card">
         <h2 style="margin-bottom:14px;">Key Checklist Items</h2>
@@ -2808,6 +2917,7 @@ function overviewHTML(w){
 const SETTINGS_TABS = [
   { key: 'info', label: "Baby's Info" },
   { key: 'sides', label: 'Pregnancy and Baby' },
+  { key: 'labor', label: 'Labor mode' },
   { key: 'care', label: 'Baby tracking' },
   { key: 'appearance', label: 'Appearance' },
   { key: 'notifications', label: 'Notifications' },
@@ -2865,6 +2975,8 @@ function settingsHTML(){
     </div>`;
   } else if(activeTab === 'sides'){
     body = sidesSettingsHTML();
+  } else if(activeTab === 'labor'){
+    body = laborSettingsHTML();
   } else if(activeTab === 'care'){
     body = `
     <div class="card">
@@ -3955,7 +4067,7 @@ function keepToVisibleSide(){
     state.side = sidesShown();
     state.careForm = null; state.menuOpen = false;
   }
-  if(state.tab !== 'settings' && !SIDE_TABS[state.side].some(t => t.tab === state.tab)) state.tab = 'overview';
+  if(state.tab !== 'settings' && state.tab !== 'labor' && !SIDE_TABS[state.side].some(t => t.tab === state.tab)) state.tab = 'overview';
 }
 function sidesSettingsHTML(){
   const show = sidesShown(), open = sidesOpen();
@@ -4004,25 +4116,41 @@ function noteSideOptionsHTML(selected){
 // ---- Storage ----
 // Entries that haven't been confirmed by the server yet are also kept in localStorage (null means
 // "deleted"), so a feed logged with no signal survives closing the app and is sent next time.
-function carePendingKey(){ return `care-pending:${state.code}`; }
-function carePending(){ return personalGet(carePendingKey()) || {}; }
-function setCarePending(id, value){
-  const p = carePending();
+// Labor mode keeps its log the same way under labor/log, so these take which log they're working on.
+const SYNC_LOGS = {
+  care:  { entries:'careLog',  error:'careError' },
+  labor: { entries:'laborLog', error:'laborError' },
+};
+function carePendingKey(log = 'care'){ return `${log}-pending:${state.code}`; }
+function carePending(log){ return personalGet(carePendingKey(log)) || {}; }
+function setCarePending(id, value, log){
+  const p = carePending(log);
   if(value === undefined) delete p[id]; else p[id] = value;
-  personalSet(carePendingKey(), p);
+  personalSet(carePendingKey(log), p);
 }
-function applyCare(care){
-  const log = { ...((care && care.log) || {}) };
-  const pending = carePending();
+// What the server has, with this phone's unsent changes on top.
+function withPending(entries, which){
+  const log = { ...(entries || {}) };
+  const pending = carePending(which);
   Object.keys(pending).forEach(id => {
     const mine = pending[id];
     if(mine === null){ delete log[id]; return; }
     // Someone else edited the same entry more recently than our unsent change — theirs wins.
-    if(log[id] && (log[id].updatedAt || 0) > (mine.updatedAt || 0)){ setCarePending(id, undefined); return; }
+    if(log[id] && (log[id].updatedAt || 0) > (mine.updatedAt || 0)){ setCarePending(id, undefined, which); return; }
     log[id] = mine;
   });
-  state.careLog = log;
+  return log;
+}
+function applyCare(care){
+  state.careLog = withPending(care && care.log, 'care');
   state.careSettings = (care && care.settings) || {};
+}
+function applyLabor(labor){ state.laborLog = withPending(labor && labor.log, 'labor'); }
+async function loadLabor(){
+  const r = await fbFetch('labor');
+  state.laborError = !r.ok;
+  applyLabor(r.value);
+  if(r.ok) flushCarePending('labor');
 }
 async function loadCare(){
   // Read separately from loadHousehold()'s field list on purpose: if this read is ever refused,
@@ -4032,39 +4160,40 @@ async function loadCare(){
   applyCare(r.value);
   if(r.ok) flushCarePending();
 }
-function sendCareEntry(id, value){
-  if(!fbDb) { state.careError = true; return; }
-  householdRef(`care/log/${id}`).set(value).then(() => {
-    const now = carePending()[id];
+function sendCareEntry(id, value, log = 'care'){
+  const errorKey = SYNC_LOGS[log].error;
+  if(!fbDb) { state[errorKey] = true; return; }
+  householdRef(`${log}/log/${id}`).set(value).then(() => {
+    const now = carePending(log)[id];
     // Only clear it if it hasn't been changed again while this write was in flight.
-    if(now === null ? value === null : (now && value && now.updatedAt === value.updatedAt)) setCarePending(id, undefined);
-    const hadError = state.careError;
-    state.careError = false;
-    if(hadError || !Object.keys(carePending()).length) refreshCareBanner();
+    if(now === null ? value === null : (now && value && now.updatedAt === value.updatedAt)) setCarePending(id, undefined, log);
+    const hadError = state[errorKey];
+    state[errorKey] = false;
+    if(hadError || !Object.keys(carePending(log)).length) refreshCareBanner();
   }).catch(e => {
     console.error('Care write failed', e);
-    state.careError = true;
+    state[errorKey] = true;
     refreshCareBanner();
   });
 }
-function flushCarePending(){
-  const p = carePending();
-  Object.keys(p).forEach(id => sendCareEntry(id, p[id]));
+function flushCarePending(log){
+  const p = carePending(log);
+  Object.keys(p).forEach(id => sendCareEntry(id, p[id], log));
 }
-function saveCareEntry(entry){
+function saveCareEntry(entry, log = 'care'){
   const now = Date.now();
   const clean = {};
   Object.keys(entry).forEach(k => { if(entry[k] !== undefined && entry[k] !== null && entry[k] !== '') clean[k] = entry[k]; });
   if(!clean.id){ clean.id = now.toString(36) + uid(); clean.by = state.name; clean.createdAt = now; }
   clean.updatedAt = now; clean.updatedBy = state.name;
-  state.careLog[clean.id] = clean;
-  setCarePending(clean.id, clean);
-  sendCareEntry(clean.id, clean);
+  state[SYNC_LOGS[log].entries][clean.id] = clean;
+  setCarePending(clean.id, clean, log);
+  sendCareEntry(clean.id, clean, log);
 }
-function deleteCareEntry(id){
-  delete state.careLog[id];
-  setCarePending(id, null);
-  sendCareEntry(id, null);
+function deleteCareEntry(id, log = 'care'){
+  delete state[SYNC_LOGS[log].entries][id];
+  setCarePending(id, null, log);
+  sendCareEntry(id, null, log);
 }
 async function saveCareSetting(key, value){
   state.careSettings = { ...state.careSettings, [key]: value };
@@ -4073,10 +4202,10 @@ async function saveCareSetting(key, value){
   catch(e){ console.error(e); state.careError = true; refreshCareBanner(); }
 }
 
-function careBannerHTML(){
-  const n = Object.keys(carePending()).length;
-  if(state.careError){
-    return `<div class="care-banner"><span>${n ? `${n} ${n===1?'entry is':'entries are'} saved on this phone only. Crib couldn't reach your shared household.` : `Crib couldn't load baby tracking from your shared household.`}</span><button type="button" class="btn small" id="care-retry">Try again</button></div>`;
+function careBannerHTML(log = 'care'){
+  const n = Object.keys(carePending(log)).length;
+  if(state[SYNC_LOGS[log].error]){
+    return `<div class="care-banner"><span>${n ? `${n} ${n===1?'entry is':'entries are'} saved on this phone only. Crib couldn't reach your shared household.` : `Crib couldn't load ${log === 'labor' ? 'labor mode' : 'baby tracking'} from your shared household.`}</span><button type="button" class="btn small" id="care-retry">Try again</button></div>`;
   }
   if(!state.online && n){
     return `<div class="care-banner"><span>You're offline. ${n} ${n===1?'entry':'entries'} will sync when you're back online.</span></div>`;
@@ -4086,12 +4215,12 @@ function careBannerHTML(){
 function refreshCareBanner(){
   const el = document.getElementById('care-banner-slot');
   if(!el) return;
-  el.innerHTML = careBannerHTML();
+  el.innerHTML = careBannerHTML(el.dataset.log);
   bindCareBanner();
 }
 function bindCareBanner(){
   const retry = document.getElementById('care-retry');
-  if(retry) retry.onclick = async () => { retry.disabled = true; await loadCare(); render(); };
+  if(retry) retry.onclick = async () => { retry.disabled = true; await Promise.all([loadCare(), loadLabor()]); render(); };
 }
 
 // ---- Reading the log ----
@@ -4273,7 +4402,7 @@ function careTodayHTML(){
   </div>
   ${careFormHTML()}`;
 }
-function careBannerSlotHTML(){ return `<div id="care-banner-slot">${careBannerHTML()}</div>`; }
+function careBannerSlotHTML(log = 'care'){ return `<div id="care-banner-slot" data-log="${log}">${careBannerHTML(log)}</div>`; }
 
 // A row per tracker on a shared 24-hour line, so gaps and overlaps are visible at a glance. Rows
 // are labeled in text; color only repeats what the label already says.
@@ -4885,6 +5014,614 @@ setInterval(() => {
   document.querySelectorAll('[data-dur]').forEach(el => { el.textContent = fmtDur(Date.now() - Number(el.dataset.dur)); });
 }, 1000);
 
+// ==================== Labor mode ====================
+// A full-screen page for timing contractions, opened from Home late in pregnancy or from Settings
+// at any time. Both phones see the same labor live, and either one can stop what the other started.
+//
+// Where the data lives: households/{code}/labor/log/{entryId}, one node per entry with the same
+// offline queue as the Baby side (see SYNC_LOGS). It is separate from care/ so that sharing baby
+// tracking with someone later doesn't also share the birth.
+//
+// Entry shapes, all with { id, type, start, note?, by, createdAt, updatedAt, updatedBy }:
+//   contraction: end?, running?, strength? ('mild'|'moderate'|'strong')
+//   event: kind (see LABOR_EVENTS), value?
+//   end: closes a labor. outcome 'born' (with `born`, the birth time in ms) or 'stopped'
+//
+// There is no "labor started" entry. A labor is simply everything logged since the last `end`, so
+// looking at this page turns nothing on for the other phone, and two phones can't start two labors.
+//
+// This page only shows what was recorded. It never says whether labor is far enough along or safe.
+const STRENGTHS = { mild:'Mild', moderate:'Moderate', strong:'Strong' };
+const LABOR_EVENTS = {
+  water:   { label:'Water broke' },
+  show:    { label:'Mucus plug or bloody show' },
+  called:  { label:'Called care team' },
+  left:    { label:'Left home' },
+  arrived: { label:'Arrived at hospital or birth center' },
+  check:   { label:'Cervix check',    field:'Result',        placeholder:'e.g. 4 cm' },
+  meds:    { label:'Medicine or epidural', field:'What was given', placeholder:'e.g. Epidural' },
+  push:    { label:'Started pushing' },
+  other:   { label:'Something else',  field:'What happened', placeholder:'e.g. Got in the bath' },
+};
+const LABOR_BUTTON = { auto:'From week 36', always:'Always', off:'Never' };
+const LATE_PREGNANCY_DAYS = 28;       // 36 weeks is 28 days before the due date
+const FULL_37_WEEKS_DAYS = 21;
+const LABOR_LONG_GAP = HOUR_MS;       // longer gaps break the graph's line instead of flattening it
+const LABOR_ROWS = 40;
+
+// ---- Reading the log ----
+function laborItems(){
+  return Object.values(state.laborLog || {}).filter(e => e && e.start).sort((a,b) => a.start - b.start);
+}
+// Oldest first. Each: { end (null while it's still going), from, to, entries, contractions }.
+function laborRecords(){
+  const items = laborItems(), records = [];
+  let from = 0;
+  [...items.filter(e => e.type === 'end'), null].forEach(end => {
+    const to = end ? end.start : Infinity;
+    const entries = items.filter(e => e.type !== 'end' && e.start > from && e.start <= to);
+    // An empty stretch is two phones ending the same labor, or nothing recorded since the last one.
+    if(entries.length) records.push({ end, from, to, entries, contractions: entries.filter(e => e.type === 'contraction') });
+    from = to;
+  });
+  return records;
+}
+function activeLabor(){ return laborRecords().find(r => !r.end) || null; }
+function runningContraction(rec){ return rec && rec.contractions.find(c => c.running); }
+// The record on screen: the one being looked back at, the labor in progress, or, once baby is
+// here, the one that just finished. null means a fresh page, ready for the first contraction.
+function shownLabor(records = laborRecords()){
+  const past = records.find(r => r.end && r.end.id === state.laborPast);
+  if(past) return past;
+  const last = records[records.length - 1];
+  return last && (!last.end || last.end.outcome === 'born') ? last : null;
+}
+function fmtLen(ms){
+  const s = Math.round(Math.max(0, ms) / 1000);
+  if(s < 60) return `${s}s`;
+  if(s >= 3600) return fmtDur(s * 1000);
+  return s % 60 ? `${Math.floor(s/60)}m ${s % 60}s` : `${s/60}m`;
+}
+// "Today" and "Yesterday" partway through a sentence.
+function fmtDayInText(ms){ return fmtDay(ms).replace(/^(Today|Yesterday)$/, d => d.toLowerCase()); }
+function average(list){ return list.length ? list.reduce((s,v) => s + v, 0) / list.length : null; }
+function laborStats(cs){
+  const counts = {};
+  cs.forEach(c => { if(STRENGTHS[c.strength]) counts[c.strength] = (counts[c.strength] || 0) + 1; });
+  // Most common rating; a tie goes to the stronger one.
+  const strength = Object.keys(STRENGTHS).reduce((best,k) => counts[k] && (!best || counts[k] >= counts[best]) ? k : best, null);
+  return {
+    count: cs.length, strength,
+    apart: average(cs.slice(1).map((c,i) => c.start - cs[i].start)), // start of one to start of the next
+    length: average(cs.filter(c => c.end && !c.running).map(c => c.end - c.start)),
+  };
+}
+// The last hour once it holds three contractions, compared with the hour before. Until then, the
+// last few contractions, however far apart they were.
+function laborSummary(rec){
+  const at = rec.end ? rec.end.start : Date.now(), cs = rec.contractions;
+  const hour = cs.filter(c => c.start > at - HOUR_MS), before = cs.filter(c => c.start > at - 2*HOUR_MS && c.start <= at - HOUR_MS);
+  if(hour.length >= 3) return { hour:true, now: laborStats(hour), before: before.length >= 2 ? laborStats(before) : null };
+  return { hour:false, now: laborStats(cs.slice(-3)), before:null };
+}
+
+function laborTitle(e){
+  if(e.type === 'contraction'){
+    if(e.running) return 'Contraction now';
+    return [e.end ? fmtLen(e.end - e.start) : 'Contraction', STRENGTHS[e.strength]].filter(Boolean).join(', ');
+  }
+  const k = LABOR_EVENTS[e.kind] || LABOR_EVENTS.other;
+  if(e.kind === 'other' && e.value) return String(e.value);
+  return `${k.label}${e.value ? `, ${e.value}` : ''}`;
+}
+// Whole calendar days, so the answer doesn't change partway through a day. Negative once overdue.
+function daysToDueDate(){
+  return state.info.dueDate ? Math.round((new Date(state.info.dueDate + 'T00:00:00') - startOfDay(Date.now())) / DAY_MS) : null;
+}
+function laborLate(){ const d = daysToDueDate(); return d !== null && d <= LATE_PREGNANCY_DAYS; }
+function laborButtonSetting(){ return LABOR_BUTTON[state.info.laborButton] ? state.info.laborButton : 'auto'; }
+function openLabor(){
+  state.tab = 'labor'; state.laborPast = null; state.laborForm = null; state.careForm = null;
+  state.menuOpen = false; state.openMenuId = null; state.editingId = null;
+  render();
+  window.scrollTo(0, 0);
+}
+
+// ---- Where labor mode shows in the rest of the app ----
+function laborHomeHTML(){
+  const mode = laborButtonSetting();
+  if(state.info.birthDate || mode === 'off' || (mode === 'auto' && !laborLate())) return '';
+  const last = laborRecords().pop();
+  if(last && (!last.end || last.end.outcome === 'born')) return ''; // in progress shows its own bar
+  return `
+    <div class="home-grid-row home-grid-row-full">
+      <div class="card labor-home">
+        <div><h2>Is baby on the way?</h2><p>Time contractions together, on both phones.</p></div>
+        <button type="button" class="btn" data-labor-open>Open labor mode</button>
+      </div>
+    </div>`;
+}
+function laborLiveHTML(){
+  const rec = activeLabor();
+  if(!rec) return '';
+  const run = runningContraction(rec), last = rec.contractions[rec.contractions.length - 1];
+  const text = run ? `Contraction now, <span data-timer="${run.start}">${fmtTimer(Date.now() - run.start)}</span>`
+    : last ? `Labor in progress. Last contraction <span data-ago="${last.start}">${fmtAgo(last.start)}</span>` : 'Labor in progress';
+  return `<button type="button" class="labor-live" data-labor-open><span>${text}</span><b>Open</b></button>`;
+}
+function laborSettingsHTML(){
+  const now = laborButtonSetting(), any = laborRecords().length;
+  return `
+  <div class="card">
+    <label for="labor-button">Show the labor mode button on Home</label>
+    <select id="labor-button">${Object.keys(LABOR_BUTTON).map(k => `<option value="${k}" ${k===now?'selected':''}>${LABOR_BUTTON[k]}</option>`).join('')}</select>
+    <p class="care-sub" style="margin-top:12px;">Labor mode is optional. This applies to everyone in your household, and you can open it from here whenever you need it.</p>
+    <button type="button" class="btn" data-labor-open style="margin-top:8px;min-height:44px;">${any ? 'Open labor mode and past records' : 'Open labor mode'}</button>
+  </div>`;
+}
+
+// ---- The labor page ----
+function laborOverviewHTML(rec){
+  const s = rec && laborSummary(rec), n = s ? s.now : {}, b = s && s.before;
+  const total = rec ? rec.contractions.length : 0, times = k => `${k} contraction${k === 1 ? '' : 's'}`;
+  let head = 'Your averages will show here';
+  if(total){
+    const which = s.hour ? `<b>${rec.end ? 'Final' : 'Last'} hour:</b> ${times(n.count)}${b ? `, ${b.count} the hour before` : ''}` : `<b>${n.count === 1 ? (rec.end ? '1 contraction' : 'First contraction') : `Last ${times(n.count)}`}</b>`;
+    head = `${which}${total > n.count ? ` · ${total} in all` : ''}`;
+  }
+  const stat = (label, v, was) => `<div><span>${label}</span><b>${v || '–'}</b>${was ? `<span>was ${was}</span>` : ''}</div>`;
+  const len = v => v == null ? '' : fmtLen(v);
+  return `<div>
+    <div class="labor-overview-head">${head}</div>
+    <div class="labor-stats">
+      ${stat('Time apart', len(n.apart), b && len(b.apart))}
+      ${stat('Length', len(n.length), b && len(b.length))}
+      ${stat('Intensity', STRENGTHS[n.strength], b && (STRENGTHS[b.strength] || '').toLowerCase())}
+    </div>
+  </div>`;
+}
+function laborActionHTML(rec){
+  const run = runningContraction(rec), cs = rec ? rec.contractions : [], last = cs[cs.length - 1];
+  const water = rec && rec.entries.find(e => e.kind === 'water');
+  const main = run
+    ? `<button type="button" class="labor-main running" id="labor-main"><span class="timer" data-timer="${run.start}">${fmtTimer(Date.now() - run.start)}</span><small>Tap to stop</small></button>`
+    : `<button type="button" class="labor-main" id="labor-main">Start contraction</button>`;
+  const hint = run ? `Started ${fmtTime(run.start)}${run.by && run.by !== state.name ? ` by ${escapeHtml(run.by)}` : ''}`
+    : last ? `Last one began <span data-timer="${last.start}">${fmtTimer(Date.now() - last.start)}</span> ago` : 'Tap when a contraction starts, and again when it ends.';
+  const after = run
+    ? `<div class="labor-links"><button type="button" class="labor-link" id="labor-discard">Discard this one</button><button type="button" class="labor-link" data-labor-edit="${escapeHtml(run.id)}">Forgot to stop?</button></div>`
+    : last ? `<p id="labor-strength-label">How strong was the last one?</p>
+      <div class="care-chips" role="group" aria-labelledby="labor-strength-label">${Object.keys(STRENGTHS).map(k => `<button type="button" class="care-chip ${last.strength===k?'active':''}" aria-pressed="${last.strength===k}" data-strength="${k}">${STRENGTHS[k]}</button>`).join('')}</div>` : '';
+  return `
+  <div class="labor-action">
+    ${main}
+    <p class="labor-hint">${hint}</p>
+    <div class="labor-after">${after}</div>
+  </div>
+  <div class="labor-events">
+    ${water ? `<button type="button" class="btn ghost" data-labor-edit="${escapeHtml(water.id)}">Water broke ${fmtTime(water.start)}</button>` : `<button type="button" class="btn ghost" id="labor-water">Water broke</button>`}
+    <button type="button" class="btn ghost" data-labor-add="event">Log something else</button>
+  </div>`;
+}
+function laborRowHTML(e, apart){
+  const meta = [fmtTime(e.start), apart != null ? `${fmtLen(apart)} after the one before` : '', e.by].filter(Boolean).join(' · ');
+  return `
+  <div class="care-row">
+    <span class="labor-dot ${e.type === 'event' ? 'event' : STRENGTHS[e.strength] ? e.strength : ''}"></span>
+    <div class="care-row-main">
+      <div class="care-row-title">${escapeHtml(laborTitle(e))}</div>
+      <div class="care-row-meta">${escapeHtml(meta)}</div>
+      ${e.note ? `<div class="care-row-meta">${escapeHtml(e.note)}</div>` : ''}
+    </div>
+    <div class="row-menu">
+      <button type="button" class="row-menu-btn" data-id="${escapeHtml(e.id)}" aria-label="Edit or delete">▾</button>
+      ${state.openMenuId === e.id ? `
+      <div class="row-menu-dropdown">
+        <button type="button" data-labor-edit="${escapeHtml(e.id)}">Edit</button>
+        <button type="button" class="menu-delete" data-labor-delete="${escapeHtml(e.id)}">Delete</button>
+      </div>` : ''}
+    </div>
+  </div>`;
+}
+function laborHistoryHTML(rec){
+  const graph = state.laborView === 'graph', cs = rec.contractions;
+  const tab = (k, label) => `<button type="button" data-labor-view="${k}" class="${(k === 'graph') === graph ? 'active' : ''}" aria-pressed="${(k === 'graph') === graph}">${label}</button>`;
+  let body;
+  if(graph){
+    const span = laborChartEnd(rec) - (cs[0] ? cs[0].start : 0);
+    const ranges = Object.keys(LABOR_RANGES).filter(k => k === 'all' || LABOR_RANGES[k].ms < span);
+    body = cs.length < 2 ? `<div class="empty">The graph starts once there are two contractions.</div>` : `
+      ${ranges.length > 1 ? `<select id="labor-range" class="care-range" aria-label="How much to show" style="margin-bottom:12px;">${ranges.map(k => `<option value="${k}" ${k===laborRange(rec)?'selected':''}>${LABOR_RANGES[k].label}</option>`).join('')}</select>` : ''}
+      <div class="care-legend">${Object.keys(STRENGTHS).map(k => `<span><i class="labor-dot ${k}"></i>${STRENGTHS[k]}</span>`).join('')}
+        ${cs.some(c => !STRENGTHS[c.strength]) ? `<span><i class="labor-dot"></i>Not rated</span>` : ''}
+        ${rec.entries.length > cs.length ? `<span><i class="labor-dot event"></i>Event</span>` : ''}</div>
+      <div class="labor-chart" id="labor-chart"></div>`;
+  } else {
+    const apart = {};
+    cs.forEach((c,i) => { if(i) apart[c.id] = c.start - cs[i-1].start; });
+    const rows = [...rec.entries].reverse(), shown = state.laborShowAll ? rows : rows.slice(0, LABOR_ROWS);
+    let day = null;
+    body = shown.map(e => {
+      const d = startOfDay(e.start), head = d !== day && (day !== null || d !== startOfDay(Date.now())) ? `<div class="care-day">${fmtDay(d)}</div>` : '';
+      day = d;
+      return head + laborRowHTML(e, apart[e.id]);
+    }).join('') + (rows.length > shown.length ? `<button type="button" class="btn ghost small" id="labor-more" style="margin-top:14px;">Show all ${rows.length}</button>` : '');
+  }
+  return `
+  <div class="card">
+    <div class="side-switch labor-view" role="group" aria-label="How to show what was recorded">${tab('list', 'List')}${tab('graph', 'Graph')}</div>
+    ${body}
+    ${graph ? '' : `<button type="button" class="labor-link" data-labor-add="contraction">Add a missed contraction</button>`}
+  </div>`;
+}
+function laborRecordLabel(r){
+  const what = r.end.outcome === 'born' ? 'Baby born' : 'Contractions stopped';
+  return `${fmtDay(r.entries[0].start)}: ${what}, ${r.contractions.length} recorded`;
+}
+function laborPageHTML(){
+  const records = laborRecords(), rec = shownLabor(records), ended = rec && rec.end, active = records.some(r => !r.end);
+  const latest = records[records.length - 1], past = records.filter(r => r.end && r !== rec);
+  const before37 = !ended && !state.info.birthDate && daysToDueDate() > FULL_37_WEEKS_DAYS;
+  let top = '';
+  if(ended && rec.end.outcome === 'born') top = `
+    <div class="card labor-born">
+      <h2>Baby is here</h2>
+      <p>Born ${fmtDayInText(rec.end.born)} at ${fmtTime(rec.end.born)}</p>
+      <button type="button" class="btn" id="labor-to-baby">Go to Baby</button>
+    </div>`;
+  else if(ended) top = `<div class="card"><h2>${fmtDay(rec.entries[0].start)}</h2><p class="care-sub">Contractions stopped. Ended ${fmtDayInText(rec.end.start)} at ${fmtTime(rec.end.start)}.</p></div>`;
+  return `
+  <div class="labor-page">
+    <div class="labor-top">
+      <button type="button" class="labor-link" id="labor-back">‹ ${state.laborPast ? 'Labor mode' : `Back to ${BRAND}`}</button>
+      <h1>${ended ? 'Labor record' : 'Labor mode'}</h1>
+    </div>
+    ${careBannerSlotHTML('labor')}
+    ${top}
+    ${before37 ? `<div class="care-banner"><span>You're before 37 weeks. Call your care team right away about any contractions.</span></div>` : ''}
+    <div class="labor-overview" id="labor-overview">${laborOverviewHTML(rec)}</div>
+    ${ended ? '' : laborActionHTML(rec)}
+    ${rec ? laborHistoryHTML(rec) : ''}
+    ${rec && !ended ? `<button type="button" class="btn block ghost" id="labor-end" style="min-height:52px;">Baby is here, or contractions stopped</button>` : ''}
+    ${ended ? `<div class="labor-foot">
+      ${rec === latest && !active ? `<button type="button" class="labor-link" id="labor-reopen">Ended by mistake? Reopen</button>` : ''}
+      <button type="button" class="labor-link danger" id="labor-delete-record">Delete this record</button>
+    </div>` : ''}
+    ${past.length && !state.laborPast ? `<div class="card" style="margin-top:18px;"><h2 style="margin-bottom:6px;">Earlier records</h2>${[...past].reverse().map(r => `<div><button type="button" class="labor-link" data-labor-past="${escapeHtml(r.end.id)}">${laborRecordLabel(r)}</button></div>`).join('')}</div>` : ''}
+    <p class="labor-note">${BRAND} shows what you record and can't tell you how labor is going. Follow your care team's advice on when to call or go in. If something feels wrong, call them.</p>
+  </div>
+  ${laborFormHTML()}`;
+}
+
+// ---- Graph ----
+// Two graphs on one time line: how far apart contractions are, and how long each lasted. They are
+// measured in different things, so each has its own scale. Color is the rating, darker (lighter in
+// dark mode) for stronger. Everything in it can also be read in the list.
+const LABOR_RANGES = {
+  all: { label:'All of it' },
+  h6:  { label:'Last 6 hours', ms: 6*HOUR_MS },
+  h2:  { label:'Last 2 hours', ms: 2*HOUR_MS },
+};
+function laborChartEnd(rec){ return rec.end ? rec.end.start : Date.now(); }
+function laborRange(rec){
+  const r = LABOR_RANGES[state.laborRange], first = rec.contractions[0];
+  return r && r.ms && first && r.ms < laborChartEnd(rec) - first.start ? state.laborRange : 'all';
+}
+function laborChartData(rec){
+  const cs = rec.contractions, to = laborChartEnd(rec), r = LABOR_RANGES[laborRange(rec)];
+  const from = r.ms ? to - r.ms : cs[0].start;
+  const points = cs.map((c,i) => ({ e:c, t:c.start, apart: i ? c.start - cs[i-1].start : null, length: c.end && !c.running ? c.end - c.start : null })).filter(p => p.t >= from);
+  // Events from before the first contraction (often water breaking) sit at the left edge.
+  const events = rec.entries.filter(e => e.type === 'event' && (e.start >= from || !r.ms)).map(e => ({ e, t: Math.max(e.start, from) }));
+  return { from, to: Math.max(to, from + 10*MIN_MS), points, events };
+}
+function drawLaborChart(){
+  const box = document.getElementById('labor-chart'), rec = box && shownLabor();
+  if(!rec || rec.contractions.length < 2 || !box.clientWidth) return;
+  const c = laborChartData(rec), W = box.clientWidth, L = 34, R = 10, PH = 104;
+  const panels = [
+    { title:'Minutes apart', top:42, unit:MIN_MS, of: p => p.apart != null && p.apart <= LABOR_LONG_GAP ? p.apart : null, line:true },
+    { title:'Length in seconds', top:192, unit:1000, of: p => p.length },
+  ];
+  const H = 324, bottom = panels[1].top + PH;
+  const x = t => L + (W - L - R) * (t - c.from) / (c.to - c.from);
+  // Sized for the busiest stretch, which is usually the end.
+  const px = c.points.slice(1).map((p,i) => x(p.t) - x(c.points[i].t)).sort((a,b) => a - b);
+  const dense = px.length ? px[Math.floor(px.length / 4)] : 99, rad = dense > 12 ? 5 : dense > 7 ? 3.5 : dense > 3 ? 2.5 : 1.8;
+  let svg = '';
+  c.events.forEach(p => { svg += `<line class="event-line" x1="${x(p.t)}" x2="${x(p.t)}" y1="16" y2="${bottom}"/>`; });
+  panels.forEach(g => {
+    const values = c.points.map(p => g.of(p)).filter(v => v != null).map(v => v / g.unit);
+    const step = careAxisStep(Math.max(1, ...values) * 1.05, true);
+    const y = v => g.top + PH - PH * v / g.unit / (step * CARE_AXIS_STEPS);
+    svg += `<text class="panel-title" x="0" y="${g.top - 14}">${g.title}</text>`;
+    for(let k = 0; k <= CARE_AXIS_STEPS; k++){
+      const gy = g.top + PH - PH * k / CARE_AXIS_STEPS;
+      svg += `<line class="grid" x1="${L}" x2="${W-R}" y1="${gy}" y2="${gy}"/><text x="${L-8}" y="${gy+4}" text-anchor="end">${step * k}</text>`;
+    }
+    const at = c.points.map(p => { const v = g.of(p); return v == null ? null : [x(p.t).toFixed(1), y(v).toFixed(1), p.e.strength]; });
+    if(g.line){
+      let run = [];
+      const flush = () => { if(run.length > 1) svg += `<polyline points="${run.map(q => `${q[0]},${q[1]}`).join(' ')}"/>`; run = []; };
+      at.forEach(q => { if(q) run.push(q); else flush(); });
+      flush();
+    }
+    svg += at.filter(Boolean).map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="${rad}" style="${STRENGTHS[q[2]] ? `fill:var(--labor-${q[2]});stroke:var(--md-surface-container-lowest)` : 'fill:var(--md-surface-container-lowest);stroke:var(--md-outline)'};stroke-width:${rad > 3 ? 1.5 : 0.5};"/>`).join('');
+  });
+  svg += c.events.map(p => `<path class="event-mark" d="M${x(p.t).toFixed(1)} 4l6 6-6 6-6-6z"/>`).join('');
+  // Clock labels at the tidiest spacing that fits.
+  const room = Math.max(2, Math.floor((W - L - R) / 72));
+  const every = [5,10,15,30,60,120,180,360,720,1440].map(m => m * MIN_MS).find(m => (c.to - c.from) / m <= room) || 1440 * MIN_MS;
+  for(let t = startOfDay(c.from); t <= c.to; t += every){
+    if(t < c.from) continue;
+    const px = x(t), text = new Date(t).toLocaleTimeString(undefined, every < HOUR_MS ? { hour:'numeric', minute:'2-digit' } : { hour:'numeric' });
+    svg += `<text x="${px}" y="${H-6}" text-anchor="${px < L + 24 ? 'start' : px > W - 34 ? 'end' : 'middle'}">${text}</text>`;
+  }
+  svg += `<line class="cross" x1="0" x2="0" y1="16" y2="${bottom}" visibility="hidden"/>`;
+  const s = laborSummary(rec).now;
+  const spoken = `Contractions over time. ${rec.contractions.length} recorded.${s.apart ? ` Most recently ${fmtLen(s.apart)} apart` : ''}${s.length ? `, lasting ${fmtLen(s.length)}` : ''}.`;
+  box.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="${escapeHtml(spoken)}">${svg}</svg><div class="care-tip" hidden></div>`;
+  const tip = box.querySelector('.care-tip'), cross = box.querySelector('.cross');
+  box.onpointermove = box.onpointerdown = (ev) => {
+    const px = ev.clientX - box.getBoundingClientRect().left;
+    const p = [...c.points, ...c.events].reduce((b,q) => !b || Math.abs(x(q.t) - px) < Math.abs(x(b.t) - px) ? q : b, null);
+    if(!p) return;
+    const lines = p.e.type === 'event' ? [laborTitle(p.e)]
+      : [laborTitle(p.e), p.apart != null ? `${fmtLen(p.apart)} after the one before` : ''];
+    tip.innerHTML = `<b>${escapeHtml(fmtTime(p.e.start))}</b>${lines.filter(Boolean).map(t => `<span>${escapeHtml(t)}</span>`).join('')}`;
+    tip.hidden = false;
+    const at = x(p.t), w = tip.offsetWidth;
+    tip.style.left = `${Math.max(0, Math.min(W - w, at + 12 + w > W ? at - 12 - w : at + 12))}px`;
+    cross.setAttribute('x1', at); cross.setAttribute('x2', at); cross.setAttribute('visibility', 'visible');
+  };
+  box.onpointerleave = () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); };
+}
+window.addEventListener('resize', drawLaborChart);
+
+// ---- Recording ----
+function stopContractions(at = Date.now()){
+  const running = laborItems().filter(e => e.type === 'contraction' && e.running);
+  // Both phones may have pressed Start for the same contraction. Keep the earlier one, so it isn't
+  // counted twice.
+  running.forEach((c,i) => {
+    if(i) deleteCareEntry(c.id, 'labor');
+    else saveCareEntry({ ...c, running: undefined, end: Math.max(at, c.start + 1000) }, 'labor');
+  });
+  return running.length > 0;
+}
+function tapContraction(){
+  // The button turns from Start into Stop under the finger, so ignore the second half of a double tap.
+  if(Date.now() - state.laborTapAt < 1000) return;
+  state.laborTapAt = Date.now();
+  if(!stopContractions()) saveCareEntry({ type:'contraction', start: Date.now(), running: true }, 'labor');
+  render();
+}
+function endLabor(outcome, born){
+  stopContractions();
+  saveCareEntry({ type:'end', start: Date.now(), outcome, born }, 'labor');
+  state.laborForm = null; state.laborPast = null;
+  if(outcome === 'born'){ state.info.birthDate = toLocalInput(born).slice(0,10); goToBaby(); }
+  else { render(); window.scrollTo(0, 0); }
+}
+// Turns the Baby side on for the household if it's still hidden, and moves this phone to it.
+function goToBaby(){
+  const rec = laborRecords().filter(r => r.end && r.end.outcome === 'born').pop();
+  if(rec && !state.info.birthDate) state.info.birthDate = toLocalInput(rec.end.born).slice(0,10);
+  state.side = 'post'; personalSet('side', 'post');
+  state.tab = 'overview'; state.laborPast = null; state.openMenuId = null;
+  if(sidesShown() === 'pre') setSides({ show:'both', open:'post' });
+  else { saveHousehold('info'); render(); }
+  window.scrollTo(0, 0);
+}
+
+// ---- Add / edit / end form ----
+// Works like the Baby side's form: the draft is in state.laborForm, and incoming syncs wait for it.
+function openLaborForm(kind, entry){
+  const now = Date.now();
+  let d;
+  if(kind === 'end') d = { born: now };
+  else if(entry) d = { ...entry, secs: entry.type === 'contraction' && entry.end ? Math.round((entry.end - entry.start) / 1000) : '' };
+  else d = kind === 'contraction' ? { type:'contraction', start: now - 5*MIN_MS, secs: 60 } : { type:'event', start: now };
+  state.laborForm = { kind, draft: d, isNew: !entry, error: '' };
+  state.openMenuId = null;
+  render();
+}
+function closeLaborForm(){ state.laborForm = null; render(); }
+function laborFormHTML(){
+  const f = state.laborForm;
+  if(!f) return '';
+  const d = f.draft, val = v => escapeHtml(String(v == null ? '' : v));
+  const time = (field, label) => `<label for="labor-${field}">${label}</label><input type="datetime-local" id="labor-${field}" data-time="${field}" value="${d[field] ? toLocalInput(d[field]) : ''}" />`;
+  const text = (field, label, placeholder) => `<label for="labor-${field}">${label}</label><input type="text" id="labor-${field}" data-text="${field}" value="${val(d[field])}" placeholder="${escapeHtml(placeholder || '')}" />`;
+  let title, body, save = 'Save';
+  if(f.kind === 'end' && !d.outcome){
+    title = 'End this labor?';
+    body = `<div class="labor-end-options">
+      <button type="button" class="btn" data-labor-outcome="born">Baby is here</button>
+      <button type="button" class="btn ghost" data-labor-outcome="stopped">Contractions stopped</button>
+    </div>
+    <p class="care-sub" style="margin-top:14px;">Everything you recorded is kept either way.</p>`;
+    save = '';
+  } else if(f.kind === 'end'){
+    title = 'Baby is here';
+    body = time('born', 'Born') + (sidesShown() === 'pre' ? `<p class="care-sub" style="margin-top:12px;">This turns on the Baby side for your household, to track feeds, sleep and diapers. You can change what shows in Settings.</p>` : '');
+  } else if(f.kind === 'contraction'){
+    title = f.isNew ? 'Add a contraction' : d.running ? 'Set the length' : 'Edit contraction';
+    body = `${time('start', 'Started')}
+      <label for="labor-secs">Length</label>
+      <div class="care-amount">
+        <button type="button" class="btn ghost" data-step="-5" aria-label="5 seconds less">−</button>
+        <input type="text" inputmode="numeric" id="labor-secs" data-text="secs" value="${val(d.secs)}" />
+        <span class="unit">sec</span>
+        <button type="button" class="btn ghost" data-step="5" aria-label="5 seconds more">+</button>
+      </div>
+      <label>Intensity</label>${chipsHTML('strength', STRENGTHS, d.strength)}
+      ${text('note', 'Note (optional)')}`;
+  } else {
+    const kinds = {}; Object.keys(LABOR_EVENTS).forEach(k => { kinds[k] = LABOR_EVENTS[k].label; });
+    const k = LABOR_EVENTS[d.kind];
+    title = f.isNew ? 'What happened?' : 'Edit event';
+    body = `${chipsHTML('kind', kinds, d.kind)}
+      ${k && k.field ? text('value', k.field, k.placeholder) : ''}
+      ${time('start', 'Time')}
+      ${text('note', 'Note (optional)')}`;
+  }
+  return `
+  <div class="modal-overlay" id="labor-modal-overlay">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-label="${title}">
+      <div class="modal-header">
+        <h2 style="margin:0;">${title}</h2>
+        <button type="button" class="modal-close-btn" id="labor-modal-close" title="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        ${body}
+        <div class="err" id="labor-err" role="alert">${escapeHtml(f.error)}</div>
+        <div class="care-form-actions">
+          <button type="button" class="btn ghost" id="labor-cancel">Cancel</button>
+          ${save ? `<button type="button" class="btn" id="labor-save">${save}</button>` : ''}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+// Returns the entry to save, or a string saying what to fix.
+function finishLaborDraft(draft, original){
+  const d = { ...draft }, secs = String(d.secs == null ? '' : d.secs).trim();
+  delete d.secs;
+  if(!d.start) return 'Enter a time.';
+  if(d.start > Date.now() + 5*MIN_MS) return 'That time is in the future.';
+  // Which labor an entry belongs to goes by its time, so keep it inside the one on screen.
+  const rec = shownLabor(), last = laborItems().filter(e => e.type === 'end').pop();
+  const from = rec ? rec.from : last ? last.start : 0, to = rec ? rec.to : Infinity;
+  if(d.start <= from) return `That is before this labor. The one before it ended ${fmtDayInText(from)} at ${fmtTime(from)}.`;
+  if(d.start > to) return `That is after this labor ended, ${fmtDayInText(to)} at ${fmtTime(to)}.`;
+  if(d.type === 'contraction'){
+    const n = Number(secs);
+    if(!(n > 0)) return 'Enter the length in seconds.';
+    if(n > 1800) return 'That is longer than 30 minutes. Check the length.';
+    // Untouched on an edit: keep the timer's exact length instead of the rounded seconds.
+    const old = original && original.end ? original.end - original.start : 0;
+    d.end = d.start + (old && n === Math.round(old / 1000) ? old : n * 1000);
+    if(d.end > Date.now() + 5*MIN_MS) return 'That would end in the future. Check the start time and length.';
+    delete d.running;
+  } else {
+    const k = LABOR_EVENTS[d.kind];
+    if(!k) return 'Pick what happened.';
+    if(!k.field) delete d.value;
+    if(d.kind === 'other' && !String(d.value || '').trim()) return 'Add a few words about what happened.';
+  }
+  return d;
+}
+
+function bindLaborEvents(){
+  root.querySelectorAll('[data-labor-open]').forEach(b => { b.onclick = openLabor; });
+  const setting = document.getElementById('labor-button');
+  if(setting) setting.onchange = () => { setting.blur(); state.info.laborButton = setting.value; saveHousehold('info'); render(); };
+  if(state.tab !== 'labor') return;
+
+  const on = (id, fn) => { const el = document.getElementById(id); if(el) el.onclick = fn; };
+  const all = (name, fn) => root.querySelectorAll(`[data-labor-${name}]`).forEach(b => { b.onclick = () => fn(b.getAttribute(`data-labor-${name}`)); });
+  bindCareBanner();
+  on('labor-back', () => {
+    state.openMenuId = null;
+    if(state.laborPast) state.laborPast = null; else state.tab = 'overview';
+    render(); window.scrollTo(0, 0);
+  });
+  on('labor-main', tapContraction);
+  on('labor-water', () => { saveCareEntry({ type:'event', kind:'water', start: Date.now() }, 'labor'); render(); });
+  on('labor-discard', () => {
+    laborItems().filter(e => e.running).forEach(e => deleteCareEntry(e.id, 'labor'));
+    render();
+  });
+  on('labor-end', () => openLaborForm('end'));
+  on('labor-to-baby', goToBaby);
+  on('labor-more', () => { state.laborShowAll = true; render(); });
+  root.querySelectorAll('[data-strength]').forEach(b => {
+    b.onclick = () => {
+      const rec = shownLabor(), last = rec && rec.contractions[rec.contractions.length - 1];
+      if(last) saveCareEntry({ ...last, strength: last.strength === b.dataset.strength ? undefined : b.dataset.strength }, 'labor');
+      render();
+    };
+  });
+  all('view', v => { state.laborView = v; state.openMenuId = null; render(); });
+  all('add', kind => openLaborForm(kind));
+  all('edit', id => { const e = state.laborLog[id]; if(e) openLaborForm(e.type, e); });
+  all('delete', id => {
+    const e = state.laborLog[id];
+    if(!e || !confirm(`Delete "${laborTitle(e)}" at ${fmtTime(e.start)}?`)) return;
+    state.openMenuId = null;
+    deleteCareEntry(id, 'labor');
+    render();
+  });
+  all('past', id => { state.laborPast = id; state.openMenuId = null; render(); window.scrollTo(0, 0); });
+  on('labor-reopen', () => {
+    const rec = shownLabor();
+    // Also clears a second "ended" from the other phone, if both pressed it.
+    laborItems().filter(e => e.type === 'end' && e.start >= rec.end.start).forEach(e => deleteCareEntry(e.id, 'labor'));
+    state.laborPast = null;
+    render();
+  });
+  on('labor-delete-record', () => {
+    const rec = shownLabor();
+    if(!confirm(`Delete this labor record and everything in it (${rec.entries.length} ${rec.entries.length === 1 ? 'entry' : 'entries'})? This can't be undone.`)) return;
+    [...rec.entries, rec.end].forEach(e => deleteCareEntry(e.id, 'labor'));
+    state.laborPast = null;
+    render(); window.scrollTo(0, 0);
+  });
+  const range = document.getElementById('labor-range');
+  if(range) range.onchange = () => { range.blur(); state.laborRange = range.value; render(); };
+  drawLaborChart();
+
+  const f = state.laborForm, overlay = document.getElementById('labor-modal-overlay');
+  if(!f || !overlay) return;
+  const d = f.draft;
+  on('labor-modal-close', closeLaborForm);
+  on('labor-cancel', closeLaborForm);
+  overlay.onclick = (e) => { if(e.target === overlay) closeLaborForm(); };
+  const redraw = () => {
+    f.error = '';
+    const top = overlay.querySelector('.modal-panel').scrollTop;
+    render();
+    const panel = root.querySelector('#labor-modal-overlay .modal-panel');
+    if(panel) panel.scrollTop = top;
+  };
+  all('outcome', v => { if(v === 'stopped') endLabor('stopped'); else { d.outcome = v; redraw(); } });
+  overlay.querySelectorAll('[data-field]').forEach(b => {
+    b.onclick = () => {
+      const { field, value } = b.dataset;
+      if(field === 'strength' && d.strength === value) delete d.strength;
+      else { if(field === 'kind' && d.kind !== value) delete d.value; d[field] = value; }
+      redraw();
+    };
+  });
+  overlay.querySelectorAll('[data-text]').forEach(i => { i.oninput = () => { d[i.dataset.text] = i.value; }; });
+  overlay.querySelectorAll('[data-time]').forEach(i => { i.onchange = i.oninput = () => { d[i.dataset.time] = i.value ? new Date(i.value).getTime() : undefined; }; });
+  overlay.querySelectorAll('[data-step]').forEach(b => {
+    b.onclick = () => {
+      d.secs = Math.max(0, (Math.round(Number(d.secs)) || 0) + Number(b.dataset.step)) || '';
+      document.getElementById('labor-secs').value = d.secs;
+    };
+  });
+  on('labor-save', () => {
+    const fail = msg => { f.error = msg; document.getElementById('labor-err').textContent = msg; };
+    if(f.kind === 'end'){
+      if(!d.born) return fail('Enter when baby was born.');
+      if(d.born > Date.now() + 5*MIN_MS) return fail('That time is in the future.');
+      return endLabor('born', d.born);
+    }
+    const result = finishLaborDraft(d, state.laborLog[d.id]);
+    if(typeof result === 'string') return fail(result);
+    saveCareEntry(result, 'labor');
+    closeLaborForm();
+  });
+}
+
+// "Last hour" moves with the clock, so refresh the overview even when nothing new is logged.
+setInterval(() => {
+  const el = state.tab === 'labor' && document.getElementById('labor-overview');
+  if(el) el.innerHTML = laborOverviewHTML(shownLabor());
+}, 15000);
+
 function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 // Mobile-only edge-fade for scrollable tab rows (see .fade-left/.fade-right CSS) — shows the
@@ -5439,6 +6176,7 @@ function bindTabEvents(){
       personalSet('household-code', '');
       state.name = null; state.code = null; state.liveAttached = false;
       state.careLog = {}; state.careSettings = {};
+      state.laborLog = {}; state.laborPast = null; state.laborForm = null;
       render();
     };
   }
