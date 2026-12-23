@@ -2299,7 +2299,7 @@ let state = {
   laborForm: null,      // the open add/edit/end form, if any
   laborPast: null,      // id of the `end` entry of an earlier record being looked at
   laborView: 'list',    // 'list' or 'graph'
-  laborRange: 'all',
+  laborRange: 'h1',     // graph range, see LABOR_RANGES; back to the last hour each time the app opens
   laborShowAll: false,
   laborTapAt: 0,
   namesGender: 'Girl',
@@ -5236,10 +5236,8 @@ function laborHistoryHTML(rec){
   const tab = (k, label) => `<button type="button" data-labor-view="${k}" class="${(k === 'graph') === graph ? 'active' : ''}" aria-pressed="${(k === 'graph') === graph}">${label}</button>`;
   let body;
   if(graph){
-    const span = laborChartEnd(rec) - (cs[0] ? cs[0].start : 0);
-    const ranges = Object.keys(LABOR_RANGES).filter(k => k === 'all' || LABOR_RANGES[k].ms < span);
     body = cs.length < 2 ? `<div class="empty">The graph starts once there are two contractions.</div>` : `
-      ${ranges.length > 1 ? `<select id="labor-range" class="care-range" aria-label="How much to show" style="margin-bottom:12px;">${ranges.map(k => `<option value="${k}" ${k===laborRange(rec)?'selected':''}>${LABOR_RANGES[k].label}</option>`).join('')}</select>` : ''}
+      <select id="labor-range" class="care-range" aria-label="How much to show" style="margin-bottom:12px;">${Object.keys(LABOR_RANGES).map(k => `<option value="${k}" ${k===laborRange()?'selected':''}>${LABOR_RANGES[k].label}</option>`).join('')}</select>
       <div class="care-legend">${Object.keys(STRENGTHS).map(k => `<span><i class="labor-dot ${k}"></i>${STRENGTHS[k]}</span>`).join('')}
         ${cs.some(c => !STRENGTHS[c.strength]) ? `<span><i class="labor-dot"></i>Not rated</span>` : ''}
         ${rec.entries.length > cs.length ? `<span><i class="labor-dot event"></i>Event</span>` : ''}</div>
@@ -5312,27 +5310,31 @@ function laborPageHTML(){
 // measured in different things, so each has its own scale. Color is the rating, darker (lighter in
 // dark mode) for stronger. Everything in it can also be read in the list.
 const LABOR_RANGES = {
-  all: { label:'All of it' },
-  h6:  { label:'Last 6 hours', ms: 6*HOUR_MS },
-  h2:  { label:'Last 2 hours', ms: 2*HOUR_MS },
+  all: { label:'All' },
+  h1:  { label:'Last Hour', ms: HOUR_MS },
+  h2:  { label:'Last 2 Hours', ms: 2*HOUR_MS },
+  h4:  { label:'Last 4 Hours', ms: 4*HOUR_MS },
 };
 function laborChartEnd(rec){ return rec.end ? rec.end.start : Date.now(); }
-function laborRange(rec){
-  const r = LABOR_RANGES[state.laborRange], first = rec.contractions[0];
-  return r && r.ms && first && r.ms < laborChartEnd(rec) - first.start ? state.laborRange : 'all';
-}
+function laborRange(){ return LABOR_RANGES[state.laborRange] ? state.laborRange : 'h1'; }
 function laborChartData(rec){
-  const cs = rec.contractions, to = laborChartEnd(rec), r = LABOR_RANGES[laborRange(rec)];
-  const from = r.ms ? to - r.ms : cs[0].start;
+  const cs = rec.contractions, to = laborChartEnd(rec), r = LABOR_RANGES[laborRange()], since = r.ms ? to - r.ms : 0;
+  const from = Math.max(since, cs[0].start); // a range longer than the labor shows all of it, without a blank stretch
   const points = cs.map((c,i) => ({ e:c, t:c.start, apart: i ? c.start - cs[i-1].start : null, length: c.end && !c.running ? c.end - c.start : null })).filter(p => p.t >= from);
   // Events from before the first contraction (often water breaking) sit at the left edge.
-  const events = rec.entries.filter(e => e.type === 'event' && (e.start >= from || !r.ms)).map(e => ({ e, t: Math.max(e.start, from) }));
+  const events = rec.entries.filter(e => e.type === 'event' && e.start >= since).map(e => ({ e, t: Math.max(e.start, from) }));
   return { from, to: Math.max(to, from + 10*MIN_MS), points, events };
 }
 function drawLaborChart(){
   const box = document.getElementById('labor-chart'), rec = box && shownLabor();
   if(!rec || rec.contractions.length < 2 || !box.clientWidth) return;
-  const c = laborChartData(rec), W = box.clientWidth, L = 34, R = 10, PH = 104;
+  const c = laborChartData(rec);
+  if(!c.points.length && !c.events.length){
+    box.style.minHeight = '0';
+    box.innerHTML = `<div class="empty">Nothing recorded in the ${LABOR_RANGES[laborRange()].label.toLowerCase()}${rec.end ? ' of this labor' : ''}.</div>`;
+    return;
+  }
+  const W = box.clientWidth, L = 34, R = 10, PH = 104;
   const panels = [
     { title:'Minutes apart', top:42, unit:MIN_MS, of: p => p.apart != null && p.apart <= LABOR_LONG_GAP ? p.apart : null, line:true },
     { title:'Length in seconds', top:192, unit:1000, of: p => p.length },
