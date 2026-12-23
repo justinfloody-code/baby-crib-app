@@ -1365,8 +1365,12 @@
   .labor-after .care-chips, .labor-events{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
   .labor-after .care-chip{ min-height:52px; padding:8px 4px; }
   .labor-after .labor-links{ display:flex; justify-content:center; gap:28px; flex-wrap:wrap; }
-  .labor-events{ grid-template-columns:repeat(2, minmax(0,1fr)); margin:8px 0 18px; }
-  .labor-events .btn{ min-height:52px; padding:8px 10px; }
+  .labor-events{ margin:8px 0 18px; }
+  .labor-events .btn{ min-height:56px; padding:8px 6px; line-height:1.25; }
+  .labor-calls{ display:grid; gap:22px; }
+  .labor-calls > div{ display:grid; gap:8px; }
+  .labor-calls .btn{ display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:60px; text-align:center; text-decoration:none; overflow-wrap:anywhere; }
+  .labor-calls .btn small{ font: var(--md-type-body-sm); font-size:13px; }
   .labor-view{ display:flex; width:100%; margin-bottom:12px; }
   .labor-view button{ flex:1; min-height:40px; }
   .labor-dot{ width:12px; height:12px; border-radius:50%; flex-shrink:0; border:2px solid var(--md-outline); }
@@ -2326,6 +2330,7 @@ let state = {
   laborLog: {},
   laborError: false,
   laborForm: null,      // the open add/edit/end form, if any
+  laborCall: false,     // whether the "Call doc" pop-up is open
   laborPast: null,      // id of the `end` entry of an earlier record being looked at
   laborView: 'list',    // 'list' or 'graph'
   laborRange: 'h1',     // graph range, see LABOR_RANGES; back to the last hour each time the app opens
@@ -2368,7 +2373,7 @@ let state = {
   medical: {},
   medicalLoadError: false,
   medicalSaveError: false,
-  medicalForm: null,    // { key, draft, original } while one card is being edited
+  medicalForm: null,    // { key, draft, original, fromLabor } while one card is being edited
   // Set when loadHousehold() couldn't actually read the household's data from Firebase (e.g. a
   // permissions/auth error) — see loadHousehold(). Deliberately kept separate from "loading" so
   // render() can show a distinct, honest error screen instead of silently falling through to
@@ -2715,6 +2720,7 @@ function renderSetup(){
 
 function renderApp(){
   if(state.tab !== 'profile' || state.profileTab !== 'medical') state.medicalForm = null;
+  if(state.tab !== 'labor') state.laborCall = false;
   const w = state.info.dueDate ? weeksFromDueDate(state.info.dueDate) : null;
 
   // Labor mode takes the whole screen, with one way back to the rest of the app.
@@ -3202,24 +3208,29 @@ function saveMedical(){
   state.medicalSaveError = false;
   householdRef(`medical/${key}`).update(changes).catch(failed);
 }
+// fromLabor: opened by "Call doc" for a missing number, so finishing goes back there.
+function openMedicalForm(key, fromLabor){
+  const saved = state.medical[key] || {};
+  state.medicalForm = { key, fromLabor, draft: { ...saved }, original: { ...saved } };
+  render();
+  const card = root.querySelector(`[data-med-card="${key}"]`);
+  const first = card && card.querySelector(fromLabor ? 'input[type=tel]' : '[data-med-field]');
+  if(fromLabor && card) card.scrollIntoView();
+  if(first) first.focus();
+}
 function bindProfileEvents(){
   root.querySelectorAll('[data-open-profile]').forEach(b => { b.onclick = () => openProfile(b.dataset.openProfile); });
   root.querySelectorAll('[data-profile-tab]').forEach(b => { b.onclick = () => { state.profileTab = b.dataset.profileTab; render(); }; });
   const retry = document.getElementById('med-retry');
   if(retry) retry.onclick = async () => { retry.disabled = true; await loadMedical(); render(); };
   root.querySelectorAll('[data-med-edit]').forEach(b => {
-    b.onclick = () => {
-      const saved = state.medical[b.dataset.medEdit] || {};
-      state.medicalForm = { key: b.dataset.medEdit, draft: { ...saved }, original: { ...saved } };
-      render();
-      const first = root.querySelector('[data-med-field]');
-      if(first) first.focus();
-    };
+    b.onclick = () => openMedicalForm(b.dataset.medEdit);
   });
   const f = state.medicalForm;
-  if(!f) return;
+  if(!f || !document.getElementById('med-save')) return;
   root.querySelectorAll('[data-med-field]').forEach(i => { i.oninput = () => { f.draft[i.dataset.medField] = i.value; }; });
   const done = () => {
+    if(f.fromLabor){ state.tab = 'labor'; state.laborCall = true; render(); window.scrollTo(0, 0); return; }
     render();
     const card = root.querySelector(`[data-med-card="${f.key}"]`);
     if(card) card.scrollIntoView({ block: 'nearest' }); // the form was taller than the saved card
@@ -5416,7 +5427,8 @@ function laborActionHTML(rec){
   </div>
   <div class="labor-events">
     ${water ? `<button type="button" class="btn ghost" data-labor-edit="${escapeHtml(water.id)}">Water broke ${fmtTime(water.start)}</button>` : `<button type="button" class="btn ghost" id="labor-water">Water broke</button>`}
-    <button type="button" class="btn ghost" data-labor-add="event">Log something else</button>
+    <button type="button" class="btn ghost" data-labor-add="event">Log other</button>
+    <button type="button" class="btn ghost" id="labor-call">Call doc</button>
   </div>`;
 }
 function laborRowHTML(e, apart){
@@ -5510,7 +5522,8 @@ function laborPageHTML(){
     ${past.length && !state.laborPast ? `<div class="card" style="margin-top:18px;"><h2 style="margin-bottom:6px;">Earlier records</h2>${[...past].reverse().map(r => `<div><button type="button" class="labor-link" data-labor-past="${escapeHtml(r.end.id)}">${laborRecordLabel(r)}</button></div>`).join('')}</div>` : ''}
     <p class="labor-note">${BRAND} shows what you record and can't tell you how labor is going. Follow your care team's advice on when to call or go in. If something feels wrong, call them.</p>
   </div>
-  ${laborFormHTML()}`;
+  ${laborFormHTML()}
+  ${laborCallHTML()}`;
 }
 
 // ---- Graph ----
@@ -5652,6 +5665,39 @@ function openLaborForm(kind, entry, outcome){
   state.openMenuId = null;
   render();
 }
+// "Call doc": numbers come from the profile's Medical tab. The first saved one gets the main button.
+const LABOR_CALLS = [
+  { key: 'ob', title: 'OB-GYN', lines: [['phone', 'Office'], ['afterHours', 'After hours']] },
+  { key: 'hospital', title: 'Hospital', lines: [['laborPhone', 'Labor and delivery'], ['phone', 'Main line']], firstOnly: true },
+];
+function laborCallHTML(){
+  if(!state.laborCall) return '';
+  const options = LABOR_CALLS.map(c => {
+    const saved = state.medical[c.key] || {};
+    let lines = c.lines.filter(([k]) => saved[k]);
+    if(c.firstOnly) lines = lines.slice(0, 1);
+    if(!lines.length) return `<div>
+      <button type="button" class="btn ghost" data-labor-number="${c.key}">Add ${c.title} number<small>${saved.name ? `None saved for ${escapeHtml(saved.name)}` : 'None saved yet'}</small></button>
+    </div>`;
+    return `<div>${lines.map(([k, label], i) => {
+      const href = telHref(saved[k]), num = escapeHtml(saved[k]);
+      const detail = i ? num : `${saved.name ? `${escapeHtml(saved.name)}<br>` : ''}${label}: ${href ? `<span style="white-space:nowrap;">${num}</span>` : num}`;
+      // Something Crib can't safely dial, such as two numbers in one box, is shown to read and dial by hand.
+      if(!href) return `<p class="care-sub"><b>${c.title}</b><br>${detail}</p>`;
+      return `<a class="btn ${i ? 'ghost' : ''}" href="${href}">Call ${c.title}${i ? ` ${label.toLowerCase()}` : ''}<small>${detail}</small></a>`;
+    }).join('')}</div>`;
+  }).join('');
+  return `
+  <div class="modal-overlay" id="labor-call-overlay">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="labor-call-title">
+      <div class="modal-header">
+        <h2 style="margin:0;" id="labor-call-title">Call doc</h2>
+        <button type="button" class="modal-close-btn" id="labor-call-close" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body"><div class="labor-calls">${options}</div></div>
+    </div>
+  </div>`;
+}
 function closeLaborForm(){ state.laborForm = null; render(); }
 function laborFormHTML(){
   const f = state.laborForm;
@@ -5759,6 +5805,15 @@ function bindLaborEvents(){
   });
   on('labor-main', tapContraction);
   on('labor-water', () => { saveCareEntry({ type:'event', kind:'water', start: Date.now() }, 'labor'); render(); });
+  on('labor-call', () => { state.laborCall = true; state.openMenuId = null; render(); });
+  const closeCall = () => { state.laborCall = false; render(); };
+  on('labor-call-close', closeCall);
+  const callOverlay = document.getElementById('labor-call-overlay');
+  if(callOverlay) callOverlay.onclick = (e) => { if(e.target === callOverlay) closeCall(); };
+  all('number', key => {
+    state.tab = 'profile'; state.profileTab = 'medical';
+    openMedicalForm(key, true);
+  });
   on('labor-discard', () => {
     laborItems().filter(e => e.running).forEach(e => deleteCareEntry(e.id, 'labor'));
     render();
