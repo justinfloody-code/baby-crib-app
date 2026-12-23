@@ -1198,6 +1198,106 @@
 
   .empty{ color: var(--md-on-surface-variant); font-size:13.5px; text-align:center; padding: 20px 0; }
   ::placeholder{ color: var(--md-on-surface-variant); opacity:.8; }
+
+  /* ==================== Pregnancy / Baby switch + Baby-side trackers ==================== */
+  :root{ --care-feed:#c4633a; --care-sleep:#5b6fc0; --care-diaper:#1b8f76; --care-amount:#2f6fb5; --care-wet:#2a78d6; --care-dirty:#c98500; --care-both:#c2185b; --care-diaper-line:#a9a49c; --care-diaper-total:#4a443d; --care-sleep-total:#b5720a; --care-milestone:#8a6410; --care-health:var(--md-secondary); }
+  :root[data-theme="dark"]{ --care-feed:#d9774c; --care-sleep:#7486dc; --care-diaper:#35a08a; --care-amount:#5b93d6; --care-wet:#3987e5; --care-dirty:#c98500; --care-both:#d55181; --care-diaper-line:#77716a; --care-diaper-total:#d9d2c8; --care-sleep-total:#c98a2b; --care-milestone:#dcb45c; }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme]){ --care-feed:#d9774c; --care-sleep:#7486dc; --care-diaper:#35a08a; --care-amount:#5b93d6; --care-wet:#3987e5; --care-dirty:#c98500; --care-both:#d55181; --care-diaper-line:#77716a; --care-diaper-total:#d9d2c8; --care-sleep-total:#c98a2b; --care-milestone:#dcb45c; }
+  }
+  .side-switch{
+    display:inline-flex; flex-shrink:0; padding:3px; gap:2px; border-radius:var(--md-shape-full);
+    background: var(--md-surface-container-high);
+  }
+  .side-switch button{
+    font: var(--md-type-label-md); font-size:13px; border:none; background:none; cursor:pointer;
+    color: var(--md-on-surface-variant); border-radius:var(--md-shape-full); padding:6px 14px; min-height:32px; white-space:nowrap;
+  }
+  .side-switch button.active{ background: var(--md-primary); color: var(--md-on-primary); }
+  .side-switch button:focus-visible, .care-chip:focus-visible, .care-link:focus-visible{ outline:2px solid var(--md-primary); outline-offset:2px; }
+  /* Between phone and full desktop width the inline links and the switch don't fit on one line
+     together, so the switch takes its own row under the header there too. */
+  @media(max-width:1180px){
+    .topbar{ flex-wrap:wrap; }
+    .topbar-left{ flex:1 1 0; min-width:0; }
+    .side-switch{ order:3; width:100%; }
+    .side-switch button{ flex:1; min-height:38px; }
+  }
+  input[type=datetime-local]{
+    width:100%; max-width:100%; font-family:'Public Sans',sans-serif; font-size:15px; padding:10px 12px;
+    border-radius:var(--md-shape-sm); border:1.5px solid var(--md-outline);
+    background:var(--md-surface-container-lowest); color:var(--md-on-surface);
+  }
+  .care-head{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+  .care-head h2{ font: var(--md-type-headline-md); }
+  .care-head .care-age{ font: var(--md-type-body-md); color: var(--md-on-surface-variant); }
+  .care-banner{
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    background: var(--md-error-container); color: var(--md-on-error-container);
+    border-radius: var(--md-shape-md); padding:12px 16px; margin-bottom:16px; font: var(--md-type-body-md);
+  }
+  .care-tiles{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:16px; margin-bottom:16px; }
+  @media(max-width:1000px){ .care-tiles{ grid-template-columns:repeat(2, minmax(0,1fr)); } }
+  @media(max-width:700px){ .care-tiles{ gap:12px; } }
+  .care-tile{ margin:0; padding:16px; display:flex; flex-direction:column; min-width:0; }
+  .care-tile-head{ display:flex; align-items:center; gap:8px; font: var(--md-type-title-sm); color:var(--md-on-surface); background:none; border:none; padding:0; cursor:pointer; text-align:left; min-height:32px; }
+  .care-icon{ width:22px; height:22px; flex-shrink:0; display:inline-flex; }
+  .care-icon svg{ width:100%; height:100%; }
+  .care-icon.feed{ color:var(--care-feed); } .care-icon.sleep{ color:var(--care-sleep); }
+  .care-icon.diaper{ color:var(--care-diaper); } .care-icon.health{ color:var(--care-health); } .care-icon.milestone{ color:var(--care-milestone); }
+  .care-big{ font: var(--md-type-title-lg); font-size:22px; color:var(--md-on-surface); margin-top:8px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  .care-sub{ font: var(--md-type-body-sm); font-size:13px; color:var(--md-on-surface-variant); margin-top:2px; overflow-wrap:anywhere; }
+  .care-actions{ margin-top:auto; padding-top:14px; display:flex; flex-wrap:wrap; gap:8px; }
+  .care-actions .btn{ flex:1 1 auto; min-height:44px; padding:8px 12px; white-space:nowrap; }
+  .care-link{ background:none; border:none; color:var(--md-primary); font: var(--md-type-label-md); font-size:13px; cursor:pointer; padding:8px 0; min-height:36px; text-align:left; }
+  .care-chips{ display:flex; flex-wrap:wrap; gap:8px; }
+  .care-chip{
+    font: var(--md-type-label-lg); min-height:44px; padding:8px 16px; cursor:pointer; border-radius:var(--md-shape-sm);
+    border:1.5px solid var(--md-outline); background:var(--md-surface-container-lowest); color:var(--md-on-surface); flex:1 1 auto;
+  }
+  .care-chip.active{ background:var(--md-secondary); border-color:var(--md-secondary); color:var(--md-on-secondary); }
+  .care-amount{ display:flex; gap:8px; align-items:center; }
+  .care-amount input{ flex:1; font-size:22px; text-align:center; min-width:0; }
+  .care-amount .btn{ width:52px; padding:0; min-height:48px; font-size:22px; flex-shrink:0; }
+  .care-amount .unit{ font: var(--md-type-label-lg); color:var(--md-on-surface-variant); width:26px; }
+  .care-stats{ display:flex; gap:28px; flex-wrap:wrap; margin:14px 0 4px; }
+  .care-stat b{ display:block; font: var(--md-type-title-lg); font-size:24px; color:var(--md-on-surface); }
+  .care-stat span{ font: var(--md-type-body-sm); color:var(--md-on-surface-variant); }
+  .care-chart-title{ font: var(--md-type-title-sm); color:var(--md-on-surface); margin:20px 0 8px; }
+  .care-legend{ display:flex; gap:18px; flex-wrap:wrap; font: var(--md-type-body-sm); color:var(--md-on-surface); margin-bottom:6px; }
+  .care-legend span, .care-tip span{ display:flex; align-items:center; gap:7px; }
+  .care-legend i, .care-tip i{ width:14px; height:3px; border-radius:2px; flex-shrink:0; }
+  .care-chart{ position:relative; height:230px; touch-action:pan-y; }
+  .care-legend i.dot, .care-tip i.dot{ width:9px; height:9px; border-radius:50%; }
+  .care-legend i.event{ width:9px; height:9px; border-radius:50%; border:2px solid; background:none; }
+  .care-chart.events-only{ height:70px; }
+  .care-chart svg{ display:block; }
+  .care-chart text{ font: 400 11.5px 'Public Sans',sans-serif; fill:var(--md-on-surface-variant); }
+  .care-chart .grid{ stroke:var(--md-outline-variant); stroke-width:1; opacity:.6; }
+  .care-chart .cross{ stroke:var(--md-outline); stroke-width:1; }
+  .care-chart polyline{ fill:none; stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+  .care-chart circle{ stroke:var(--md-surface-container-lowest); stroke-width:2; }
+  .care-chart .care-events circle{ fill:var(--md-surface-container-lowest); }
+  .care-tip{ position:absolute; top:26px; pointer-events:none; background:var(--md-surface-container-high); color:var(--md-on-surface); border-radius:var(--md-shape-sm); box-shadow:var(--md-elevation-2); padding:8px 11px; font: var(--md-type-body-sm); white-space:nowrap; }
+  .care-tip b{ display:block; }
+  .care-tip[hidden]{ display:none; }
+  .care-range{ width:auto; min-width:150px; }
+  .care-strip-row{ display:grid; grid-template-columns:64px 1fr; align-items:center; gap:8px; margin-bottom:8px; font: var(--md-type-body-sm); color:var(--md-on-surface-variant); }
+  .care-strip-track{ position:relative; height:22px; border-radius:var(--md-shape-xs); background:var(--md-surface-container); }
+  .care-strip-mark{ position:absolute; top:3px; bottom:3px; border-radius:3px; min-width:6px; }
+  .care-strip-mark.point{ width:8px; margin-left:-4px; box-shadow:0 0 0 2px var(--md-surface-container); }
+  .care-strip-axis{ position:relative; height:16px; }
+  .care-strip-axis span{ position:absolute; transform:translateX(-50%); font-size:11.5px; white-space:nowrap; }
+  .care-day{ font: var(--md-type-title-sm); color:var(--md-on-surface); margin:18px 0 2px; display:flex; justify-content:space-between; gap:10px; }
+  .care-day span{ font: var(--md-type-body-sm); color:var(--md-on-surface-variant); }
+  .care-row{ display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--md-outline-variant); }
+  .care-row:last-child{ border-bottom:none; }
+  .care-row-main{ flex:1; min-width:0; }
+  .care-row-title{ font-size:14.5px; color:var(--md-on-surface); font-weight:600; overflow-wrap:anywhere; }
+  .care-row-meta{ font: var(--md-type-body-sm); color:var(--md-on-surface-variant); overflow-wrap:anywhere; }
+  .care-form-actions{ display:flex; gap:10px; margin-top:22px; }
+  .care-form-actions .btn{ flex:1; min-height:48px; }
+  .side-pill{ font: var(--md-type-label-sm); padding:3px 9px; border-radius:var(--md-shape-full); background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
 </style>
 </head>
 <body>
@@ -2005,6 +2105,7 @@ async function saveHouseholdFields(fieldsObj){
 }
 
 function safeRerenderFromRemote(){
+  if(state.careForm) return; // the new data is already in state and shows once the form closes
   const contentEl = document.getElementById('tab-content');
   const active = document.activeElement;
   const typing = active && contentEl && contentEl.contains(active) && (['INPUT','TEXTAREA','SELECT'].includes(active.tagName) || active.isContentEditable);
@@ -2036,6 +2137,7 @@ function attachLiveSync(){
     if(val.catColors) state.catColors = val.catColors;
     if(val.sourceList) state.sourceList = val.sourceList;
     if(val.sourceColors) state.sourceColors = val.sourceColors;
+    applyCare(val.care); // no `if`: a missing node means the last entry was deleted
     if(!state.checklists.some(c => c.id === state.activeChecklistId) && state.checklists.length){
       state.activeChecklistId = state.checklists[0].id;
     }
@@ -2044,6 +2146,7 @@ function attachLiveSync(){
     }
     safeRerenderFromRemote();
   });
+  fbDb.ref('.info/connected').on('value', (snap) => { state.online = !!snap.val(); refreshCareBanner(); });
 }
 
 const root = document.getElementById('root');
@@ -2092,6 +2195,16 @@ let state = {
   sourceColors: {},
   journalFilterVisibility: 'All',
   tab: 'overview',
+  // Which side of the app this device is on: 'pre' (Pregnancy) or 'post' (Baby). Per-device.
+  side: 'pre',
+  // Baby-side log and settings, synced under households/{code}/care (see the Baby side section).
+  careLog: {},
+  careSettings: {},
+  careForm: null,       // the open add/edit form, if any
+  careDaysShown: 31,
+  careRange: {},        // History filter per tracker page, e.g. { feed: 'all' }; unset means Last 7 days
+  careError: false,     // true when the last care read/write was refused
+  online: true,
   namesGender: 'Girl',
   // Which of the 3 Names-page sections (Favorites / Maybe / Skipped) is currently shown — plain
   // per-device view state, same reasoning as namesGender: never synced, never in the fields[]
@@ -2375,10 +2488,14 @@ async function loadHousehold(){
     await saveHousehold('registry');
   }
 
+  await loadCare();
+  state.side = openingSide();
+
   attachLiveSync();
 }
 
 function render(){
+  if(state.name && state.code && !state.loading) keepToVisibleSide();
   if(state.loading){
     root.innerHTML = `
     <div class="setup-wrap loading-wrap">
@@ -2465,14 +2582,7 @@ function renderSetup(){
 function renderApp(){
   const w = state.info.dueDate ? weeksFromDueDate(state.info.dueDate) : null;
 
-  const navLinks = [
-    { tab: 'overview', label: 'Home' },
-    { tab: 'checklist', label: 'Checklist' },
-    { tab: 'registry', label: 'Registry' },
-    { tab: 'names', label: 'Names' },
-    { tab: 'journal', label: 'Journal' },
-    { tab: 'notes', label: 'Notes' },
-  ];
+  const navLinks = SIDE_TABS[state.side];
 
   root.innerHTML = `
     <div class="topbar-band">
@@ -2484,6 +2594,7 @@ function renderApp(){
             ${navLinks.map(l => `<button type="button" data-tab="${l.tab}" class="header-tab ${state.tab===l.tab?'active':''}">${l.label}</button>`).join('')}
           </nav>
         </div>
+        ${sideSwitchHTML()}
         <div class="who-col">
           <div class="who">${state.name}</div>
           <button class="settings-btn" id="settings-btn">⚙ Settings</button>
@@ -2503,6 +2614,7 @@ function renderApp(){
     </div>
     <div id="tab-content"></div>
   `;
+  root.querySelectorAll('.side-switch button').forEach(b => { b.onclick = () => setSide(b.dataset.side); });
   document.getElementById('settings-btn').onclick = () => {
     state.tab = 'settings';
     render();
@@ -2532,8 +2644,10 @@ function renderApp(){
   const content = document.getElementById('tab-content');
   // The Home tab's hero deliberately touches the header (one continuous white band); every
   // other page gets a small gap so the header doesn't butt directly against its content.
-  content.className = state.tab === 'overview' ? '' : 'tab-content-spaced';
-  if(state.tab === 'overview'){ content.innerHTML = overviewHTML(w); avoidLemonTextOverlap(); }
+  content.className = (state.tab === 'overview' && state.side === 'pre') ? '' : 'tab-content-spaced';
+  if(state.side === 'post' && state.tab === 'overview') content.innerHTML = careTodayHTML();
+  else if(CARE_TYPES[state.tab]) content.innerHTML = careTrackerHTML(state.tab);
+  else if(state.tab === 'overview'){ content.innerHTML = overviewHTML(w); avoidLemonTextOverlap(); }
   else if(state.tab === 'checklist') content.innerHTML = tasksHTML();
   else if(state.tab === 'registry') content.innerHTML = registryHTML();
   else if(state.tab === 'names') content.innerHTML = namesHTML();
@@ -2542,6 +2656,7 @@ function renderApp(){
   else if(state.tab === 'settings') content.innerHTML = settingsHTML();
 
   bindTabEvents();
+  bindCareEvents();
 }
 
 function overviewHTML(w){
@@ -2692,16 +2807,20 @@ function overviewHTML(w){
 
 const SETTINGS_TABS = [
   { key: 'info', label: "Baby's Info" },
+  { key: 'sides', label: 'Pregnancy and Baby' },
+  { key: 'care', label: 'Baby tracking' },
   { key: 'appearance', label: 'Appearance' },
   { key: 'notifications', label: 'Notifications' },
   { key: 'account', label: 'Account' },
 ];
 
+// Baby tracking settings only matter while the Baby side is showing.
+function settingsTabs(){ return SETTINGS_TABS.filter(t => t.key !== 'care' || sideVisible('post')); }
 function settingsTabRowHTML(){
   return `
   <div class="tab-scroll-wrap">
   <div class="settings-tab-row">
-    ${SETTINGS_TABS.map(t => `<button type="button" class="settings-tab ${state.settingsTab===t.key?'active':''}" data-tab="${t.key}">${t.label}</button>`).join('')}
+    ${settingsTabs().map(t => `<button type="button" class="settings-tab ${state.settingsTab===t.key?'active':''}" data-tab="${t.key}">${t.label}</button>`).join('')}
   </div>
   </div>`;
 }
@@ -2715,7 +2834,7 @@ function settingsHTML(){
   // stale "on" toggle that silently does nothing.
   const notifPermission = (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported';
   const notifPrefs = getNotifPrefs();
-  const activeTab = SETTINGS_TABS.some(t => t.key === state.settingsTab) ? state.settingsTab : 'info';
+  const activeTab = settingsTabs().some(t => t.key === state.settingsTab) ? state.settingsTab : 'info';
 
   let body;
   if(activeTab === 'info'){
@@ -2723,6 +2842,9 @@ function settingsHTML(){
     <div class="card">
       <label>Due date</label>
       <input type="date" id="due-input" value="${state.info.dueDate || ''}" />
+      <label>Birth date <span style="text-transform:none;font-weight:400;">(once baby arrives)</span></label>
+      <input type="date" id="birth-date-input" value="${state.info.birthDate || ''}" max="${toLocalInput(Date.now()).slice(0,10)}" />
+      ${sideVisible('post') ? '' : `<button type="button" class="care-link" id="sides-reveal" style="margin-top:8px;">Baby is here? Turn on the Baby side</button>`}
       <label>Mother's name</label>
       <input type="text" id="mother-name" value="${escapeHtml(state.info.motherName || '')}" placeholder="e.g. Jamie" />
       <label>Father's name</label>
@@ -2740,6 +2862,23 @@ function settingsHTML(){
         <input type="text" id="baby-last-name" value="${escapeHtml(state.info.babyLastName || '')}" placeholder="Last" style="flex:1; min-width:90px;" />
       </div>
       <button class="btn small" id="baby-info-save" style="margin-top:14px;">Save info</button>
+    </div>`;
+  } else if(activeTab === 'sides'){
+    body = sidesSettingsHTML();
+  } else if(activeTab === 'care'){
+    body = `
+    <div class="card">
+      <label for="care-setting-unit">Bottle amounts</label>
+      <select id="care-setting-unit">
+        <option value="oz" ${careUnit()==='oz'?'selected':''}>Ounces (oz)</option>
+        <option value="ml" ${careUnit()==='ml'?'selected':''}>Milliliters (ml)</option>
+      </select>
+      <label for="care-setting-tempUnit">Temperature</label>
+      <select id="care-setting-tempUnit">
+        <option value="F" ${tempUnit()==='F'?'selected':''}>Fahrenheit (°F)</option>
+        <option value="C" ${tempUnit()==='C'?'selected':''}>Celsius (°C)</option>
+      </select>
+      <p class="care-sub" style="margin-top:12px;">These apply to everyone in your household. Entries already logged keep the unit they were entered in.</p>
     </div>`;
   } else if(activeTab === 'appearance'){
     body = `
@@ -3414,6 +3553,7 @@ function notesHomeHTML(){
         <select id="home-notes-section">
           ${(state.noteThemes || []).map(t => `<option value="${t.id}" ${theme && t.id===theme.id?'selected':''}>${escapeHtml(t.name)}</option>`).join('')}
         </select>
+        <select id="home-notes-side" ${sidesShown() === 'both' ? '' : 'style="display:none;"'} aria-label="Where this note shows">${noteSideOptionsHTML(state.side)}</select>
         <select id="home-notes-visibility">
           <option value="public" selected>Shared with my partner</option>
           <option value="private">Private — just for me</option>
@@ -3622,6 +3762,7 @@ function notesEntryRow(e){
         <div class="journal-rich-input notes-edit-text" contenteditable="true" data-placeholder="What's on your mind?">${renderJournalText(e.text)}</div>
       </div>
       <div class="journal-controls">
+        <select class="notes-edit-side" ${sidesShown() === 'both' ? '' : 'style="display:none;"'} aria-label="Where this note shows">${noteSideOptionsHTML(noteSide(e))}</select>
         <select class="notes-edit-visibility">
           <option value="private" ${e.visibility==='private'?'selected':''}>Private — just for me</option>
           <option value="public" ${e.visibility==='public'?'selected':''}>Shared with my partner</option>
@@ -3639,6 +3780,7 @@ function notesEntryRow(e){
         <span class="journal-author">${escapeHtml(e.authorName)}</span>
         <span class="journal-date">${dateStr} · ${timeStr}</span>
         <span class="visibility-pill ${e.visibility}">${e.visibility === 'public' ? 'Shared' : 'Private'}</span>
+        ${noteSide(e) === 'both' && sidesShown() === 'both' ? `<span class="side-pill">Pregnancy and Baby</span>` : ''}
       </div>
       ${canEdit ? `
       <div class="row-menu">
@@ -3662,13 +3804,14 @@ function notesHTML(){
   const fs = noteThemeFilterState(theme.id);
 
   let visible = (theme.notes || [])
+    .filter(e => noteOnSide(e))
     .filter(e => e.visibility === 'public' || e.authorName === state.name);
   if(fs.filterVisibility === 'Private') visible = visible.filter(e => e.visibility === 'private');
   else if(fs.filterVisibility === 'Shared') visible = visible.filter(e => e.visibility === 'public');
   visible = visible.slice().sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   const list = visible.length === 0
-    ? `<div class="empty">No notes match this filter.</div>`
+    ? `<div class="empty">${fs.filterVisibility === 'All' ? `No ${state.side === 'post' ? 'Baby' : 'Pregnancy'} notes in this section yet.` : 'No notes match this filter.'}</div>`
     : visible.map(e => notesEntryRow(e)).join('');
 
   return `
@@ -3687,6 +3830,7 @@ function notesHTML(){
       <select id="notes-new-theme">
         ${state.noteThemes.map(t => `<option value="${t.id}" ${t.id===theme.id?'selected':''}>${escapeHtml(t.name)}</option>`).join('')}
       </select>
+      <select id="notes-new-side" ${sidesShown() === 'both' ? '' : 'style="display:none;"'} aria-label="Where this note shows">${noteSideOptionsHTML(state.side)}</select>
       <select id="notes-new-visibility">
         <option value="public" selected>Shared with my partner</option>
         <option value="private">Private — just for me</option>
@@ -3712,6 +3856,1034 @@ function notesHTML(){
   ${state.showNoteThemeSettings ? noteThemeSettingsModalHTML(theme, state.noteThemes.length > 1) : ''}
   ${state.showAddNoteTheme ? newNoteThemeModalHTML() : ''}`;
 }
+
+// ==================== Baby side: feeding, sleep, diapers, health ====================
+// Crib has two sides that share one household: "pre" (Pregnancy) and "post" (Baby). The side a
+// device is looking at is personal view state, like the current tab — switching on one phone
+// never moves the other.
+//
+// Where the data lives: households/{code}/care/log/{entryId} — one Firebase node PER ENTRY, not
+// one big array like checklists/notes. Two people logging at the same moment therefore write to
+// different nodes and can't overwrite each other. Everything on the Baby side sits under care/,
+// apart from names/journal/noteThemes, so access can later be granted to it separately (e.g. a
+// grandparent who logs feeds but can't see name ideas). `by` records who logged each entry.
+//
+// Entry shape: { id, type, start, end?, running?, note?, by, createdAt, updatedAt, updatedBy }
+// with times as epoch ms, plus per-type fields:
+//   feed:   method 'bottle'|'nursing'|'solids', amount?, unit? ('oz'|'ml'), milk?, breast?, food?
+//   sleep:  (just start/end)
+//   diaper: kind 'wet'|'dirty'|'both'
+//   health: kind (see HEALTH_KINDS), value?, unit?
+//   milestone: kind (see MILESTONES), value? (only for 'other') — a date rather than a time of day
+const CARE_TYPES = {
+  feed:   { label:'Feeding', add:'Log feeding' },
+  sleep:  { label:'Sleep',   add:'Add past sleep' },
+  diaper: { label:'Diapers', add:'Log diaper' },
+  health: { label:'Health',  add:'Log health event' },
+  milestone: { label:'Milestones', add:'Log milestone' },
+};
+const HEALTH_KINDS = {
+  temperature: { label:'Temperature' },
+  medicine:    { label:'Medicine',     field:'Medicine and dose', placeholder:'e.g. Vitamin D, 1 drop' },
+  growth:      { label:'Weight or length', field:'Measurement',   placeholder:'e.g. 8 lb 4 oz, 20.5 in' },
+  visit:       { label:'Doctor visit', field:'Visit',             placeholder:'e.g. 2-week checkup' },
+  vaccine:     { label:'Vaccine',      field:'Vaccine',           placeholder:'e.g. Hepatitis B' },
+  symptom:     { label:'Symptom',      field:'Symptom',           placeholder:'e.g. Rash on cheek' },
+  other:       { label:'Other',        field:'What happened',     placeholder:'e.g. Umbilical cord fell off' },
+};
+const MILESTONES = {
+  smile:'First smile', laugh:'First laugh', head:'Held head up', roll:'Rolled over', sit:'Sat up',
+  crawl:'Crawling', stand:'Standing', walk:'Walking', word:'First word', talk:'Talking',
+  tooth:'First tooth', solids:'First solid food', night:'Slept through the night', other:'Something else',
+};
+const FEED_METHODS = { bottle:'Bottle', nursing:'Nursing', solids:'Solids' };
+const BREASTS = { left:'Left', right:'Right', both:'Both sides' };
+const MILKS = { breast:'Breast milk', formula:'Formula' };
+const DIAPER_KINDS = { wet:'Wet', dirty:'Dirty', both:'Wet and dirty' };
+const ML_PER_OZ = 29.5735;
+const MIN_MS = 60000, HOUR_MS = 3600000, DAY_MS = 86400000;
+
+const SIDE_TABS = {
+  pre: [
+    { tab: 'overview', label: 'Home' },
+    { tab: 'checklist', label: 'Checklist' },
+    { tab: 'registry', label: 'Registry' },
+    { tab: 'names', label: 'Names' },
+    { tab: 'journal', label: 'Journal' },
+    { tab: 'notes', label: 'Notes' },
+  ],
+  post: [
+    { tab: 'overview', label: 'Today' },
+    { tab: 'feed', label: 'Feeding' },
+    { tab: 'sleep', label: 'Sleep' },
+    { tab: 'diaper', label: 'Diapers' },
+    { tab: 'health', label: 'Health' },
+    { tab: 'milestone', label: 'Milestones' },
+    { tab: 'journal', label: 'Journal' },
+    { tab: 'notes', label: 'Notes' },
+  ],
+};
+
+// ---- Which sides show ----
+// Shared by the household, in info.sides: { show, open }.
+//   show: 'pre' (Pregnancy only), 'post' (Baby only) or 'both' (with the switch in the header).
+//         Unset means Pregnancy only, so Baby stays out of sight until someone turns it on.
+//   open: which side the app opens on when both show: 'pre', 'post' or 'last' (last used on this phone).
+// This only decides what is on screen. Nothing is ever deleted by hiding a side, and entries still
+// waiting to be sent go out either way. Anything that should reveal the Baby side (such as finishing
+// labor) can call setSides({ show:'both', open:'post' }).
+const SIDE_SHOW = { pre:'Pregnancy only', post:'Baby only', both:'Pregnancy and Baby' };
+const SIDE_OPEN = { last:'Whichever was used last', pre:'Pregnancy', post:'Baby' };
+function sidesShown(){ const v = (state.info.sides || {}).show; return SIDE_SHOW[v] ? v : 'pre'; }
+function sidesOpen(){ const v = (state.info.sides || {}).open; return SIDE_OPEN[v] ? v : 'last'; }
+function sideVisible(side){ const v = sidesShown(); return v === 'both' || v === side; }
+function setSides(patch){
+  state.info.sides = { show: sidesShown(), open: sidesOpen(), ...patch };
+  const saved = saveHousehold('info');
+  render();
+  return saved;
+}
+function openingSide(){
+  if(sidesShown() !== 'both') return sidesShown();
+  if(sidesOpen() !== 'last') return sidesOpen();
+  const last = personalGet('side');
+  return SIDE_TABS[last] ? last : 'pre';
+}
+// Runs on every render, because the setting can change from another phone at any moment.
+function keepToVisibleSide(){
+  if(!sideVisible(state.side)){
+    state.side = sidesShown();
+    state.careForm = null; state.menuOpen = false;
+  }
+  if(state.tab !== 'settings' && !SIDE_TABS[state.side].some(t => t.tab === state.tab)) state.tab = 'overview';
+}
+function sidesSettingsHTML(){
+  const show = sidesShown(), open = sidesOpen();
+  const options = (all, now) => Object.keys(all).map(k => `<option value="${k}" ${k===now?'selected':''}>${all[k]}</option>`).join('');
+  return `
+  <div class="card">
+    <label for="sides-show">Show in the app</label>
+    <select id="sides-show">${options(SIDE_SHOW, show)}</select>
+    ${show === 'both' ? `
+    <label for="sides-open">Open the app on</label>
+    <select id="sides-open">${options(SIDE_OPEN, open)}</select>` : ''}
+    <p class="care-sub" style="margin-top:12px;">${show === 'both' ? 'Use the switch at the top of the app to move between the two.' : `The ${show === 'pre' ? 'Baby' : 'Pregnancy'} side is hidden.`} This applies to everyone in your household. Hiding a side never deletes anything, so you can turn it back on at any time.</p>
+  </div>`;
+}
+function sideSwitchHTML(){
+  if(sidesShown() !== 'both') return '';
+  return `
+  <div class="side-switch" role="group" aria-label="Switch between Pregnancy and Baby">
+    <button type="button" data-side="pre" class="${state.side==='pre'?'active':''}" aria-pressed="${state.side==='pre'}">Pregnancy</button>
+    <button type="button" data-side="post" class="${state.side==='post'?'active':''}" aria-pressed="${state.side==='post'}">Baby</button>
+  </div>`;
+}
+function setSide(side){
+  if(side === state.side || !sideVisible(side)) return;
+  state.side = side;
+  personalSet('side', side);
+  // Journal, Notes and Settings exist on both sides, so stay put on those; anything else goes
+  // to the other side's home page.
+  if(state.tab !== 'settings' && !SIDE_TABS[side].some(t => t.tab === state.tab)) state.tab = 'overview';
+  state.openMenuId = null; state.editingId = null; state.careForm = null; state.menuOpen = false;
+  state.showCatSettings = false; state.showAddChecklist = false;
+  state.showAddNoteTheme = false; state.showNoteThemeSettings = false;
+  render();
+  window.scrollTo(0, 0);
+}
+
+// ---- Notes: which side(s) a note shows on ----
+// Notes written before the Baby side existed have no `side`, and count as Pregnancy notes.
+const NOTE_SIDES = { pre:'Pregnancy only', post:'Baby only', both:'Pregnancy and Baby' };
+function noteSide(n){ return NOTE_SIDES[n.side] ? n.side : 'pre'; }
+function noteOnSide(n){ const s = noteSide(n); return s === 'both' || s === state.side; }
+function noteSideOptionsHTML(selected){
+  return Object.keys(NOTE_SIDES).map(k => `<option value="${k}" ${k===selected?'selected':''}>${NOTE_SIDES[k]}</option>`).join('');
+}
+
+// ---- Storage ----
+// Entries that haven't been confirmed by the server yet are also kept in localStorage (null means
+// "deleted"), so a feed logged with no signal survives closing the app and is sent next time.
+function carePendingKey(){ return `care-pending:${state.code}`; }
+function carePending(){ return personalGet(carePendingKey()) || {}; }
+function setCarePending(id, value){
+  const p = carePending();
+  if(value === undefined) delete p[id]; else p[id] = value;
+  personalSet(carePendingKey(), p);
+}
+function applyCare(care){
+  const log = { ...((care && care.log) || {}) };
+  const pending = carePending();
+  Object.keys(pending).forEach(id => {
+    const mine = pending[id];
+    if(mine === null){ delete log[id]; return; }
+    // Someone else edited the same entry more recently than our unsent change — theirs wins.
+    if(log[id] && (log[id].updatedAt || 0) > (mine.updatedAt || 0)){ setCarePending(id, undefined); return; }
+    log[id] = mine;
+  });
+  state.careLog = log;
+  state.careSettings = (care && care.settings) || {};
+}
+async function loadCare(){
+  // Read separately from loadHousehold()'s field list on purpose: if this read is ever refused,
+  // only the Baby side should say so, not the whole app.
+  const r = await fbFetch('care');
+  state.careError = !r.ok;
+  applyCare(r.value);
+  if(r.ok) flushCarePending();
+}
+function sendCareEntry(id, value){
+  if(!fbDb) { state.careError = true; return; }
+  householdRef(`care/log/${id}`).set(value).then(() => {
+    const now = carePending()[id];
+    // Only clear it if it hasn't been changed again while this write was in flight.
+    if(now === null ? value === null : (now && value && now.updatedAt === value.updatedAt)) setCarePending(id, undefined);
+    const hadError = state.careError;
+    state.careError = false;
+    if(hadError || !Object.keys(carePending()).length) refreshCareBanner();
+  }).catch(e => {
+    console.error('Care write failed', e);
+    state.careError = true;
+    refreshCareBanner();
+  });
+}
+function flushCarePending(){
+  const p = carePending();
+  Object.keys(p).forEach(id => sendCareEntry(id, p[id]));
+}
+function saveCareEntry(entry){
+  const now = Date.now();
+  const clean = {};
+  Object.keys(entry).forEach(k => { if(entry[k] !== undefined && entry[k] !== null && entry[k] !== '') clean[k] = entry[k]; });
+  if(!clean.id){ clean.id = now.toString(36) + uid(); clean.by = state.name; clean.createdAt = now; }
+  clean.updatedAt = now; clean.updatedBy = state.name;
+  state.careLog[clean.id] = clean;
+  setCarePending(clean.id, clean);
+  sendCareEntry(clean.id, clean);
+}
+function deleteCareEntry(id){
+  delete state.careLog[id];
+  setCarePending(id, null);
+  sendCareEntry(id, null);
+}
+async function saveCareSetting(key, value){
+  state.careSettings = { ...state.careSettings, [key]: value };
+  if(!fbDb) return;
+  try{ await householdRef(`care/settings/${key}`).set(value); }
+  catch(e){ console.error(e); state.careError = true; refreshCareBanner(); }
+}
+
+function careBannerHTML(){
+  const n = Object.keys(carePending()).length;
+  if(state.careError){
+    return `<div class="care-banner"><span>${n ? `${n} ${n===1?'entry is':'entries are'} saved on this phone only. Crib couldn't reach your shared household.` : `Crib couldn't load baby tracking from your shared household.`}</span><button type="button" class="btn small" id="care-retry">Try again</button></div>`;
+  }
+  if(!state.online && n){
+    return `<div class="care-banner"><span>You're offline. ${n} ${n===1?'entry':'entries'} will sync when you're back online.</span></div>`;
+  }
+  return '';
+}
+function refreshCareBanner(){
+  const el = document.getElementById('care-banner-slot');
+  if(!el) return;
+  el.innerHTML = careBannerHTML();
+  bindCareBanner();
+}
+function bindCareBanner(){
+  const retry = document.getElementById('care-retry');
+  if(retry) retry.onclick = async () => { retry.disabled = true; await loadCare(); render(); };
+}
+
+// ---- Reading the log ----
+function careEntries(type){
+  return Object.values(state.careLog || {})
+    .filter(e => e && e.start && (!type || e.type === type))
+    .sort((a,b) => b.start - a.start);
+}
+function runningCare(type){ return careEntries(type).find(e => e.running); }
+function lastCare(type){ return careEntries(type)[0]; }
+function careUnit(){ return state.careSettings.unit === 'ml' ? 'ml' : 'oz'; }
+function tempUnit(){ return state.careSettings.tempUnit === 'C' ? 'C' : 'F'; }
+function toMl(e){ return e.amount ? (e.unit === 'ml' ? e.amount : e.amount * ML_PER_OZ) : 0; }
+function fmtMl(ml){
+  return careUnit() === 'ml' ? `${Math.round(ml)} ml` : `${Math.round(ml / ML_PER_OZ * 10) / 10} oz`;
+}
+function startOfDay(ms){ const d = new Date(ms); d.setHours(0,0,0,0); return d.getTime(); }
+// Steps by calendar day rather than by 24h, so daylight-saving days still line up.
+function addDays(dayMs, n){ const d = new Date(dayMs); d.setDate(d.getDate() + n); return d.getTime(); }
+function careEnd(e){ return e.running ? Date.now() : (e.end || e.start); }
+// Milliseconds of an entry that fall inside [from, to) — a night's sleep counts toward both days.
+function overlapMs(e, from, to){ return Math.max(0, Math.min(careEnd(e), to) - Math.max(e.start, from)); }
+
+function fmtDur(ms){
+  const min = Math.floor(Math.max(0, ms) / MIN_MS);
+  if(min < 60) return `${min}m`;
+  const h = Math.floor(min / 60);
+  if(h < 48) return min % 60 ? `${h}h ${min % 60}m` : `${h}h`;
+  return `${Math.floor(h / 24)} days`;
+}
+function fmtTimer(ms){
+  const s = Math.floor(Math.max(0, ms) / 1000);
+  const p = n => String(n).padStart(2, '0');
+  return s >= 3600 ? `${Math.floor(s/3600)}:${p(Math.floor(s/60)%60)}:${p(s%60)}` : `${Math.floor(s/60)}:${p(s%60)}`;
+}
+function fmtAgo(ms){ const d = Date.now() - ms; return d < MIN_MS ? 'Just now' : `${fmtDur(d)} ago`; }
+function fmtTime(ms){ return new Date(ms).toLocaleTimeString(undefined, { hour:'numeric', minute:'2-digit' }); }
+function fmtDay(ms){
+  const day = startOfDay(ms), today = startOfDay(Date.now());
+  if(day === today) return 'Today';
+  if(day === addDays(today, -1)) return 'Yesterday';
+  return new Date(ms).toLocaleDateString(undefined, { weekday:'short', month:'short', day:'numeric' });
+}
+function toLocalInput(ms){
+  const d = new Date(ms), p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function careTitle(e){
+  if(e.type === 'feed'){
+    const amount = e.amount ? `, ${e.amount} ${e.unit || 'oz'}` : '';
+    if(e.method === 'nursing') return `Nursing${e.breast ? `, ${BREASTS[e.breast].toLowerCase()}` : ''}`;
+    if(e.method === 'solids') return `Solids${e.food ? `, ${e.food}` : ''}`;
+    return `Bottle${amount}`;
+  }
+  if(e.type === 'sleep') return e.running ? 'Asleep now' : `Slept ${fmtDur(e.end - e.start)}`;
+  if(e.type === 'diaper') return DIAPER_KINDS[e.kind] || 'Diaper';
+  if(e.type === 'milestone') return e.kind === 'other' ? String(e.value || 'Milestone') : (MILESTONES[e.kind] || 'Milestone');
+  const k = HEALTH_KINDS[e.kind] || HEALTH_KINDS.other;
+  if(e.kind === 'temperature') return `Temperature, ${e.value}°${e.unit || 'F'}`;
+  return `${k.label}${e.value ? `, ${e.value}` : ''}`;
+}
+function careMeta(e){
+  const bits = [];
+  if(e.type === 'milestone'){ const age = babyAgeText(e.start); if(age) bits.push(age); }
+  else if(e.running) bits.push(`since ${fmtTime(e.start)}`);
+  else if(e.end) bits.push(`${fmtTime(e.start)} to ${fmtTime(e.end)}`);
+  else bits.push(fmtTime(e.start));
+  if(e.type === 'feed' && e.end && !e.running) bits.push(fmtDur(e.end - e.start));
+  if(e.type === 'feed' && e.method === 'bottle' && MILKS[e.milk]) bits.push(MILKS[e.milk]);
+  if(e.by) bits.push(e.by);
+  return bits.join(' · ');
+}
+
+function babyLabel(){
+  const first = (state.info.babyFirstName || '').trim(), last = (state.info.babyLastName || '').trim();
+  return first || (last ? `Baby ${last}` : 'Baby');
+}
+function babyAgeText(at = Date.now()){
+  if(!state.info.birthDate) return '';
+  const born = new Date(state.info.birthDate + 'T00:00:00');
+  const days = Math.round((startOfDay(at) - born.getTime()) / DAY_MS);
+  if(!(days >= 0)) return '';
+  if(days === 0) return startOfDay(at) === startOfDay(Date.now()) ? 'Born today' : 'Day of birth';
+  if(days < 14) return `${days} day${days===1?'':'s'} old`;
+  if(days < 84){ const w = Math.floor(days/7), d = days%7; return `${w} weeks${d ? `, ${d} day${d===1?'':'s'}` : ''} old`; }
+  const now = new Date(at);
+  let m = (now.getFullYear()-born.getFullYear())*12 + now.getMonth()-born.getMonth();
+  if(now.getDate() < born.getDate()) m--;
+  if(m < 24) return `${m} months old`;
+  return `${Math.floor(m/12)} years old`;
+}
+
+const CARE_ICON_PATHS = {
+  feed: '<path d="M9 2.5h6M10 2.5v3M14 2.5v3M8 8.5c0-2 1-3 2-3h4c1 0 2 1 2 3v11a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z"/><path d="M8 12h3M8 16h3"/>',
+  sleep: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+  diaper: '<path d="M3 6h18v3c0 6-4 10-9 10S3 15 3 9z"/><path d="M3 10c3 0 5 2.500 5.500 7M21 10c-3 0-5 2.500-5.500 7"/>',
+  milestone: '<path d="M12 3.200l2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 17l-5.400 2.900 1.100-6.100-4.500-4.200 6.100-.8z"/>',
+  health: '<path d="M12 20.500S3.500 15.500 3.500 9.300A4.600 4.600 0 0 1 12 6.700a4.600 4.600 0 0 1 8.500 2.600C20.500 15.500 12 20.500 12 20.500z"/><path d="M12 9.500v5M9.500 12h5"/>',
+};
+function careIcon(type){
+  return `<span class="care-icon ${type}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CARE_ICON_PATHS[type]}</svg></span>`;
+}
+
+// ---- Today page ----
+function careTileHTML(type, big, sub, actions){
+  return `
+  <div class="card care-tile">
+    <button type="button" class="care-tile-head" data-care-tab="${type}">${careIcon(type)}${CARE_TYPES[type].label}</button>
+    <div class="care-big">${big}</div>
+    <div class="care-sub">${sub}</div>
+    <div class="care-actions">${actions}</div>
+  </div>`;
+}
+function nextFeedText(last){
+  const every = Number(state.careSettings.feedEveryHours) || 0;
+  if(!every || !last) return '';
+  const next = last.start + every * HOUR_MS;
+  return next < Date.now() ? `Next was due ${fmtTime(next)}` : `Next around ${fmtTime(next)}`;
+}
+function careTodayHTML(){
+  const feedRun = runningCare('feed'), feedLast = lastCare('feed');
+  const sleepRun = runningCare('sleep'), sleepLast = lastCare('sleep');
+  const diaperLast = lastCare('diaper'), milestoneLast = lastCare('milestone');
+
+  const feedTile = feedRun
+    ? careTileHTML('feed', `<span data-timer="${feedRun.start}">${fmtTimer(Date.now()-feedRun.start)}</span>`, `${escapeHtml(careTitle(feedRun))} now`,
+        `<button type="button" class="btn" data-care-stop="feed">Stop</button>`)
+    : careTileHTML('feed', feedLast ? `<span data-ago="${feedLast.start}">${fmtAgo(feedLast.start)}</span>` : 'No feeds yet',
+        feedLast ? [escapeHtml(careTitle(feedLast)), nextFeedText(feedLast)].filter(Boolean).join('<br>') : 'Log the first one below',
+        `<button type="button" class="btn" data-care-add="feed">Log feeding</button>`);
+
+  const lastWake = sleepLast && careEntries('sleep').reduce((m,e) => Math.max(m, e.end || 0), 0);
+  const sleepTile = sleepRun
+    ? careTileHTML('sleep', `<span data-timer="${sleepRun.start}">${fmtTimer(Date.now()-sleepRun.start)}</span>`, `Asleep since ${fmtTime(sleepRun.start)}`,
+        `<button type="button" class="btn" data-care-stop="sleep">Baby woke up</button>`)
+    : careTileHTML('sleep', lastWake ? `Awake <span data-dur="${lastWake}">${fmtDur(Date.now()-lastWake)}</span>` : 'No sleep yet',
+        sleepLast ? escapeHtml(careTitle(sleepLast)) : 'Start when baby falls asleep',
+        `<button type="button" class="btn" data-care-start="sleep">Start sleep</button>`);
+
+  const diaperTile = careTileHTML('diaper', diaperLast ? `<span data-ago="${diaperLast.start}">${fmtAgo(diaperLast.start)}</span>` : 'No diapers yet',
+    diaperLast ? escapeHtml(careTitle(diaperLast)) : 'One tap logs it for now',
+    `<button type="button" class="btn ghost" data-diaper="wet">Wet</button><button type="button" class="btn ghost" data-diaper="dirty">Dirty</button><button type="button" class="btn ghost" data-diaper="both">Both</button>`);
+
+  const milestoneTile = careTileHTML('milestone', milestoneLast ? escapeHtml(careTitle(milestoneLast)) : 'None yet',
+    milestoneLast ? [fmtDay(milestoneLast.start), babyAgeText(milestoneLast.start)].filter(Boolean).join(' · ') : 'Smiles, crawling, walking, talking',
+    `<button type="button" class="btn ghost" data-care-add="milestone">Log milestone</button>`);
+
+  const recent = careEntries().slice(0, 8);
+  const age = babyAgeText();
+  return `
+  ${careBannerSlotHTML()}
+  <div class="care-head">
+    <h2>${escapeHtml(babyLabel())}</h2>
+    <span class="care-age">${age}</span>
+  </div>
+  ${state.info.birthDate ? '' : `
+  <div class="card">
+    <h2 style="margin-bottom:6px;">When was baby born?</h2>
+    <p class="care-sub" style="margin:0 0 12px;">This shows baby's age here. You can start tracking without it.</p>
+    <div class="add-row" style="margin:0;">
+      <input type="date" id="birth-input" max="${toLocalInput(Date.now()).slice(0,10)}" aria-label="Birth date" style="flex:1;min-width:160px;" />
+      <button type="button" class="btn" id="birth-save">Save</button>
+    </div>
+    <div class="err" id="birth-err"></div>
+  </div>`}
+  <div class="care-tiles">${feedTile}${sleepTile}${diaperTile}${milestoneTile}</div>
+  <div class="card">
+    <h2 style="margin-bottom:14px;">Last 24 hours</h2>
+    ${careStripHTML()}
+  </div>
+  <div class="card">
+    <h2 style="margin-bottom:4px;">Recent</h2>
+    ${recent.length ? recent.map(e => careRowHTML(e, true)).join('') : `<div class="empty">Everything logged by everyone in your household will show here.</div>`}
+  </div>
+  <div class="home-grid-row home-grid-row-equal" style="max-width:none;">
+    ${notesHomeHTML()}
+    ${journalHomeHTML()}
+  </div>
+  ${careFormHTML()}`;
+}
+function careBannerSlotHTML(){ return `<div id="care-banner-slot">${careBannerHTML()}</div>`; }
+
+// A row per tracker on a shared 24-hour line, so gaps and overlaps are visible at a glance. Rows
+// are labeled in text; color only repeats what the label already says.
+function careStripHTML(){
+  const to = Date.now(), from = to - DAY_MS;
+  const pos = ms => (ms - from) / DAY_MS * 100;
+  const row = type => {
+    const marks = careEntries(type).filter(e => careEnd(e) >= from && e.start <= to).map(e => {
+      const tip = escapeHtml(`${careTitle(e)} (${careMeta(e)})`);
+      if(type === 'sleep' || nursingMins(e)){
+        const a = Math.max(0, pos(e.start)), b = Math.min(100, pos(careEnd(e)));
+        return `<span class="care-strip-mark" title="${tip}" style="left:${a}%;width:${b-a}%;background:var(--care-${type});"></span>`;
+      }
+      return e.start < from ? '' : `<span class="care-strip-mark point" title="${tip}" style="left:${pos(e.start)}%;background:var(--care-${type});"></span>`;
+    }).join('');
+    return `<div class="care-strip-row"><span>${CARE_TYPES[type].label}</span><div class="care-strip-track">${marks}</div></div>`;
+  };
+  // Clock labels at the 6-hour marks (midnight, 6, noon, 6) that fall inside the window.
+  let ticks = '';
+  const t = new Date(from); t.setMinutes(0,0,0);
+  for(let i=0;i<26;i++){
+    t.setHours(t.getHours()+1);
+    const p = pos(t.getTime());
+    if(t.getHours() % 6 === 0 && p > 5 && p < 92) ticks += `<span style="left:${p}%">${t.toLocaleTimeString(undefined,{hour:'numeric'})}</span>`;
+  }
+  return `${row('feed')}${row('sleep')}${row('diaper')}
+    <div class="care-strip-row" style="margin:0;"><span></span><div class="care-strip-axis">${ticks}</div></div>`;
+}
+
+function careRowHTML(e, withIcon){
+  return `
+  <div class="care-row">
+    ${withIcon ? careIcon(e.type) : ''}
+    <div class="care-row-main">
+      <div class="care-row-title">${escapeHtml(careTitle(e))}</div>
+      <div class="care-row-meta">${withIcon && fmtDay(e.start) !== 'Today' ? `${fmtDay(e.start)}, ` : ''}${escapeHtml(careMeta(e))}</div>
+      ${e.note ? `<div class="care-row-meta">${escapeHtml(e.note)}</div>` : ''}
+    </div>
+    <div class="row-menu">
+      <button type="button" class="row-menu-btn" data-id="${escapeHtml(e.id)}" aria-label="Edit or delete">▾</button>
+      ${state.openMenuId === e.id ? `
+      <div class="row-menu-dropdown">
+        <button type="button" data-care-edit="${escapeHtml(e.id)}">Edit</button>
+        <button type="button" class="menu-delete" data-care-delete="${escapeHtml(e.id)}">Delete</button>
+      </div>` : ''}
+    </div>
+  </div>`;
+}
+
+// ---- Tracker pages (Feeding / Sleep / Diapers / Health) ----
+function careDaySummary(type, day){
+  const next = addDays(day, 1);
+  const inDay = careEntries(type).filter(e => e.start >= day && e.start < next);
+  if(type === 'feed') return { count: inDay.length, ml: inDay.reduce((s,e) => s + toMl(e), 0), nurse: inDay.reduce((s,e) => s + (nursingMins(e) || 0), 0) };
+  if(type === 'sleep') return { count: inDay.length, ms: careEntries('sleep').reduce((s,e) => s + overlapMs(e, day, next), 0) };
+  return {
+    count: inDay.length,
+    wet: inDay.filter(e => e.kind === 'wet' || e.kind === 'both').length,
+    dirty: inDay.filter(e => e.kind === 'dirty' || e.kind === 'both').length,
+  };
+}
+function careDayText(type, s){
+  if(type === 'feed') return `${s.count} feed${s.count===1?'':'s'}${s.ml ? `, ${fmtMl(s.ml)}` : ''}${s.nurse ? `, ${fmtDur(s.nurse * MIN_MS)} nursing` : ''}`;
+  if(type === 'sleep') return fmtDur(s.ms);
+  if(type === 'diaper') return `${s.wet} wet, ${s.dirty} dirty`;
+  return '';
+}
+// ---- Line graphs ----
+// Every graph has two lines on one time axis: each entry at the moment it happened (left axis), and
+// the total for each day (right axis). When the History filter covers a single day, the total becomes
+// a running total through that day.
+const CARE_AXIS_STEPS = 4;
+// Each tracker page's graphs. Bottles and nursing are measured in different things, so a family doing
+// both gets one graph for each. `each` is the height of an entry's own dot (null = nothing measured),
+// `add` is what it contributes to the day's total (defaults to the same).
+const CARE_CHART_KEYS = { feed:['bottle','nursing'], sleep:['sleep'], diaper:['diaper'] };
+const DIAPER_DOTS = { wet:'--care-wet', dirty:'--care-dirty', both:'--care-both' };
+function careChartSpec(key){
+  if(key === 'bottle'){
+    const u = careUnit(), conv = v => u === 'ml' ? Math.round(v) : Math.round(v / ML_PER_OZ * 10) / 10;
+    return { type:'feed', title:'Bottle amounts', one:'Each bottle', noun:'bottle', unit:u, color:'--care-feed', totalColor:'--care-amount', each: e => toMl(e) || null, conv, show: v => `${conv(v)} ${u}` };
+  }
+  if(key === 'nursing') return { type:'feed', title:'Nursing time', one:'Each session', noun:'session', unit:'min', color:'--care-feed', totalColor:'--care-amount', each: nursingMins, conv: v => v, show: v => fmtDur(v * MIN_MS) };
+  if(key === 'sleep') return { type:'sleep', title:'Sleep', one:'Each sleep', noun:'sleep', unit:'hours', color:'--care-sleep', totalColor:'--care-sleep-total', each: e => e.running ? null : (e.end - e.start) / HOUR_MS, conv: v => v, show: v => fmtDur(v * HOUR_MS), splitDays:true };
+  // A diaper has no amount of its own, so its dot sits at the day's count so far: 1st, 2nd, 3rd...
+  return { type:'diaper', title:'Diapers', one:'Each diaper', noun:'diaper', unit:'', axis:'Count so far', color:'--care-diaper-line', totalColor:'--care-diaper-total', dots:DIAPER_DOTS, each: (e, nth) => nth, add: () => 1, conv: v => v, show: v => `${v}`, whole:true };
+}
+function nursingMins(e){ return e.method === 'nursing' && e.end && !e.running ? (e.end - e.start) / MIN_MS : null; }
+function careChartData(key){
+  const spec = careChartSpec(key), type = spec.type, all = careEntries(type);
+  if(!all.length) return null;
+  const today = startOfDay(Date.now()), firstDay = startOfDay(all[all.length-1].start);
+  // Longer ranges start at the first entry rather than showing weeks of blank days before it.
+  const from = Math.max(CARE_RANGES[careRange(type)].from(today), Math.min(firstDay, addDays(today, -6))), to = addDays(today, 1);
+  const entries = all.filter(e => e.start >= from || careEnd(e) > from).reverse(); // oldest first
+  const days = [];
+  for(let d = from; d < to; d = addDays(d, 1)) days.push(d);
+  const counts = {}, sums = {}, each = [];
+  days.forEach(d => { if(d >= firstDay){ counts[d] = 0; sums[d] = 0; } }); // days before tracking began stay blank
+  entries.forEach(e => {
+    const d0 = startOfDay(e.start), v = spec.each(e, (counts[d0] || 0) + 1);
+    if(v && e.start >= from){ each.push({ t:e.start, v, e }); counts[d0]++; if(!spec.splitDays) sums[d0] += spec.add ? spec.add(e) : v; }
+    if(spec.splitDays) for(let d = d0; d <= careEnd(e) && d < to; d = addDays(d, 1)) if(d in sums) sums[d] += overlapMs(e, d, addDays(d, 1)) / HOUR_MS;
+  });
+  const oneDay = days.length === 1;
+  let total;
+  if(oneDay){
+    let run = 0;
+    total = spec.splitDays
+      ? entries.map(e => ({ t: careEnd(e), v: run += overlapMs(e, from, to) / HOUR_MS }))
+      : each.map(p => ({ t:p.t, v: run += spec.add ? spec.add(p.e) : p.v, e:p.e }));
+  } else {
+    total = days.filter(d => d in sums).map(d => ({ t:(d + addDays(d, 1)) / 2, v:sums[d], day:d }));
+  }
+  const measured = total.some(p => p.v > 0);
+  // Within a single day a diaper's own dot and the running total are the same line, so draw it once.
+  return { key, spec, from, to, days, today, measured, each: oneDay && spec.add ? [] : (measured ? each : []), total: measured ? total : [], counts, sums, oneDay,
+    events: type === 'feed' ? careFeedEvents(entries.filter(e => e.start >= from)).filter(p => p.on === key) : [] };
+}
+// Feeds with nothing measured (nursing with no duration, solids, a bottle with no amount) still get a
+// mark at the foot of a graph, on whichever feeding graph is showing.
+function careFeedEvents(entries){
+  const timed = entries.some(e => nursingMins(e)), bottles = entries.some(e => toMl(e));
+  return entries.filter(e => !e.running && !toMl(e) && !nursingMins(e)).map(e => ({
+    t: e.start, e, on: e.method === 'nursing' ? (timed || !bottles ? 'nursing' : 'bottle') : (bottles || !timed ? 'bottle' : 'nursing'),
+  }));
+}
+function careEventLabel(c){ return c.events.every(p => p.e.method === 'nursing') ? 'Nursing, no duration' : 'Feed, nothing measured'; }
+function careTotalLabel(c){ return c.oneDay ? 'Total so far' : 'Daily total'; }
+function careChartHTML(type){
+  return (CARE_CHART_KEYS[type] || []).map(key => {
+    const c = careChartData(key);
+    if(!c || (!c.measured && !c.events.length)) return '';
+    const items = [];
+    if(c.each.length) items.push(`<span><i style="background:var(${c.spec.color});"></i>${c.spec.one}</span><span><i style="background:var(${c.spec.totalColor});"></i>${careTotalLabel(c)}</span>`);
+    if(c.spec.dots && c.measured) Object.keys(c.spec.dots).forEach(k => items.push(`<span><i class="dot" style="background:var(${c.spec.dots[k]});"></i>${DIAPER_KINDS[k]}</span>`));
+    if(c.events.length) items.push(`<span><i class="event" style="border-color:var(${c.spec.color});"></i>${careEventLabel(c)}</span>`);
+    return `
+    <div class="care-chart-title">${c.spec.title}</div>
+    ${items.length ? `<div class="care-legend">${items.join('')}</div>` : ''}
+    <div class="care-chart ${c.measured ? '' : 'events-only'}" data-care-chart="${key}"></div>`;
+  }).join('');
+}
+// Smallest tidy step that fits `max` into CARE_AXIS_STEPS gridlines.
+function careAxisStep(max, whole){
+  const raw = max / CARE_AXIS_STEPS, pow = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1,1.5,2,2.5,3,4,5,10].map(m => m * pow).find(v => v >= raw - 1e-9 && (!whole || Number.isInteger(v)));
+  return step || Math.ceil(raw);
+}
+// Drawn after the page is in place so text stays the same size at any screen width.
+function drawCareCharts(){
+  document.querySelectorAll('[data-care-chart]').forEach(box => {
+    const c = careChartData(box.dataset.careChart), W = box.clientWidth;
+    if(!c || !W) return;
+    const { spec, days } = c, H = c.measured ? 230 : 70, two = c.each.length > 0, n = days.length;
+    const L = 38, R = two ? 42 : 14, T = 28, B = 26, dayW = (W - L - R) / n;
+    const x = t => L + (W - L - R) * (t - c.from) / (c.to - c.from);
+    // Axis steps are worked out in the unit people see (oz, hours), then turned back into heights.
+    const axis = (pts, room) => {
+      const step = careAxisStep(Math.max(...pts.map(p => spec.conv(p.v))) * room, spec.whole);
+      return { step, y: v => H - B - (H - T - B) * spec.conv(v) / (step * CARE_AXIS_STEPS) };
+    };
+    const tot = c.measured ? axis(c.total, 1) : null;
+    // Extra headroom keeps the entry line below the totals. Diapers count the same thing on both
+    // sides, so they share a scale and each day's climb ends level with its total.
+    const one = !two ? null : spec.add ? tot : axis(c.each, 1.7);
+    const num = v => String(Math.round(v * 100) / 100), unit = spec.unit ? ` (${spec.unit})` : '';
+    let svg = '';
+    if(!c.measured) svg += `<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" class="grid"/>`;
+    else for(let k = 0; k <= CARE_AXIS_STEPS; k++){
+      const y = H - B - (H - T - B) * k / CARE_AXIS_STEPS;
+      svg += `<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" class="grid"/><text x="${L-8}" y="${y+4}" text-anchor="end">${num((two ? one : tot).step * k)}</text>`;
+      if(two) svg += `<text x="${W-R+8}" y="${y+4}">${num(tot.step * k)}</text>`;
+    }
+    if(c.measured) svg += `<text x="0" y="12">${two ? (spec.axis || spec.one) : careTotalLabel(c)}${unit}</text>`;
+    if(two) svg += `<text x="${W}" y="12" text-anchor="end">${careTotalLabel(c)}${unit}</text>`;
+    if(c.oneDay){
+      [0,6,12,18].forEach(h => { const t = new Date(c.from).setHours(h); svg += `<text x="${x(t)}" y="${H-6}" text-anchor="${h ? 'middle' : 'start'}">${new Date(t).toLocaleTimeString(undefined, { hour:'numeric' })}</text>`; });
+    } else {
+      const skip = Math.ceil(n / Math.max(2, Math.floor((W - L - R) / (n > 7 ? 58 : 30))));
+      days.forEach((d,i) => {
+        if(n <= 7 && i) svg += `<line class="grid" x1="${x(d)}" x2="${x(d)}" y1="${T}" y2="${H-B}"/>`;
+        if((n-1-i) % skip) return;
+        const label = d === c.today ? 'Today' : new Date(d).toLocaleDateString(undefined, n > 7 ? { month:'short', day:'numeric' } : { weekday:'short' });
+        const cx = x(d) + dayW/2;
+        if(cx > L + 8 || n <= 7) svg += `<text x="${Math.min(cx, W - 18)}" y="${H-6}" text-anchor="middle">${label}</text>`;
+      });
+    }
+    svg += `<line class="cross" y1="${T}" y2="${H-B}" x1="0" x2="0" visibility="hidden"/>`;
+    // Dots shrink, then drop out, as a longer range packs them closer together.
+    // Diaper dots carry what kind it was, so those never drop out.
+    const dotColor = (p, color) => (spec.dots && p.e && spec.dots[p.e.kind]) || color;
+    const line = (pts, y, color, dashLast) => {
+      if(!pts.length) return '';
+      const xy = pts.map(p => [x(p.t).toFixed(1), y(p.v).toFixed(1)]), gap = pts.length > 1 ? (x(pts[pts.length-1].t) - x(pts[0].t)) / (pts.length - 1) : 99;
+      const rad = gap > 14 ? 4.5 : gap > 3.5 ? 2.8 : gap > 1.5 || (spec.dots && pts[0].e) ? 1.6 : 0;
+      const solid = dashLast ? xy.slice(0, -1) : xy;
+      let out = solid.length > 1 ? `<polyline points="${solid.map(p => p.join()).join(' ')}" style="stroke:var(${color});${rad ? '' : 'stroke-width:1;'}"/>` : '';
+      if(dashLast && xy.length > 1) out += `<polyline points="${xy.slice(-2).map(p => p.join()).join(' ')}" stroke-dasharray="4 5" style="stroke:var(${color})"/>`;
+      if(rad) out += xy.map((p,i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${rad}" style="fill:var(${dotColor(pts[i], color)});${rad < 4 ? 'stroke:none;' : ''}"/>`).join('');
+      return out;
+    };
+    if(two) svg += `<g class="care-each">${line(c.each, one.y, spec.color)}</g>`;
+    if(c.measured) svg += `<g class="care-total">${line(c.total, tot.y, spec.totalColor, !c.oneDay)}</g>`;
+    svg += `<g class="care-events">${c.events.map(p => `<circle cx="${x(p.t).toFixed(1)}" cy="${H-B}" r="4" style="stroke:var(${spec.color});"/>`).join('')}</g>`;
+    const countText = d => { const k = c.counts[d]; return `${k} ${spec.noun}${k === 1 ? '' : 's'}`; };
+    const spoken = !c.measured ? `${c.events.length} logged with nothing measured` : c.oneDay ? `Total so far ${spec.show(c.total[c.total.length-1].v)}` : c.total.slice(-31).map(p => `${fmtDay(p.day)}: ${spec.show(p.v)}`).join('. ');
+    box.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="${escapeHtml(`${spec.title}. ${spoken}`)}">${svg}</svg><div class="care-tip" hidden></div>`;
+    const tip = box.querySelector('.care-tip'), cross = box.querySelector('.cross');
+    const nearest = (pts, px) => pts.reduce((b,p) => !b || Math.abs(x(p.t) - px) < Math.abs(x(b.t) - px) ? p : b, null);
+    box.onpointermove = box.onpointerdown = (e) => {
+      const px = e.clientX - box.getBoundingClientRect().left;
+      const day = days[Math.max(0, Math.min(n-1, Math.floor((px - L) / dayW)))], end = addDays(day, 1);
+      const inDay = q => q.t >= day && q.t < end;
+      const p = nearest((c.oneDay && spec.dots ? c.total : c.each).concat(c.events).filter(inDay), px); // an event has no v
+      const running = c.oneDay && c.measured ? nearest(c.total, px) : null;
+      const at = p ? x(p.t) : running ? x(running.t) : x(day) + dayW/2;
+      const totalText = running ? `Total by ${fmtTime(running.t)}: ${spec.show(running.v)}` : !(day in c.sums) ? 'Not tracked yet' : !c.measured ? '' : spec.add ? `Daily total: ${countText(day)}` : `Daily total: ${spec.show(c.sums[day])} (${countText(day)})`;
+      tip.innerHTML = `<b>${escapeHtml(fmtDay(day))}</b>${p ? `<span><i class="${spec.dots ? 'dot' : ''}" style="background:var(${dotColor(p, spec.color)});"></i>${escapeHtml(`${fmtTime(p.t)}: ${p.v && !spec.add ? spec.show(p.v) : careTitle(p.e)}`)}</span>` : ''}${totalText ? `<span><i style="background:var(${spec.totalColor});"></i>${escapeHtml(totalText)}</span>` : ''}`;
+      tip.hidden = false;
+      const w = tip.offsetWidth, left = at + 12 + w > W ? at - 12 - w : at + 12;
+      tip.style.left = `${Math.max(0, left)}px`;
+      cross.setAttribute('x1', at); cross.setAttribute('x2', at); cross.setAttribute('visibility','visible');
+    };
+    box.onpointerleave = () => { tip.hidden = true; cross.setAttribute('visibility','hidden'); };
+  });
+}
+window.addEventListener('resize', drawCareCharts);
+
+// ---- History filter ----
+// Which days the graph and the list show. Kept per tracker page and only until the app is reopened,
+// so it always starts at Last 7 days.
+const CARE_RANGES = {
+  today: { label:'Today',         from: t => t },
+  d7:    { label:'Last 7 days',   from: t => addDays(t, -6) },
+  mtd:   { label:'Month to date', from: t => { const d = new Date(t); d.setDate(1); return d.getTime(); } },
+  d30:   { label:'Last 30 days',  from: t => addDays(t, -29) },
+  all:   { label:'All time',      from: () => 0 },
+};
+function careRange(type){ return state.careRange[type] || 'd7'; }
+
+function careTrackerHTML(type){
+  const entries = careEntries(type);
+  const today = startOfDay(Date.now());
+  const s = careDaySummary(type, today);
+  const stat = (v, l) => `<div class="care-stat"><b>${v}</b><span>${l}</span></div>`;
+  const last = entries[0];
+  const run = (type === 'feed' || type === 'sleep') ? runningCare(type) : null;
+
+  let stats = '', extra = '';
+  if(type === 'feed'){
+    stats = stat(s.count, 'feeds today') + (s.ml ? stat(fmtMl(s.ml), 'by bottle today') : '') + (s.nurse ? stat(fmtDur(s.nurse * MIN_MS), 'nursing today') : '') + (last ? stat(`<span data-ago="${last.start}" style="font:inherit;color:inherit;">${fmtAgo(last.start)}</span>`, nextFeedText(last) || 'last feed') : '');
+    const every = Number(state.careSettings.feedEveryHours) || 0;
+    extra = `
+    <label for="feed-every">Feeding schedule</label>
+    <select id="feed-every">
+      <option value="0">No set schedule</option>
+      ${[1.5,2,2.5,3,3.5,4,5,6].map(h => `<option value="${h}" ${every===h?'selected':''}>Every ${h} hours</option>`).join('')}
+    </select>`;
+  } else if(type === 'sleep'){
+    const naps = entries.filter(e => !e.running && startOfDay(e.end) === today);
+    stats = stat(fmtDur(s.ms), 'slept today') + (naps.length ? stat(fmtDur(Math.max(...naps.map(e => e.end - e.start))), 'longest stretch') : '');
+  } else if(type === 'diaper'){
+    stats = stat(s.wet, 'wet today') + stat(s.dirty, 'dirty today') + (last ? stat(`<span data-ago="${last.start}" style="font:inherit;color:inherit;">${fmtAgo(last.start)}</span>`, 'last change') : '');
+  }
+
+  let actions;
+  if(run) actions = `<button type="button" class="btn" data-care-stop="${type}">${type==='sleep' ? 'Baby woke up' : 'Stop'} (<span data-timer="${run.start}">${fmtTimer(Date.now()-run.start)}</span>)</button>`;
+  else if(type === 'sleep') actions = `<button type="button" class="btn" data-care-start="sleep">Start sleep</button>`;
+  else actions = '';
+  if(!(run && type === 'feed')) actions += `<button type="button" class="btn ${actions?'ghost':''}" data-care-add="${type}">${CARE_TYPES[type].add}</button>`;
+
+  // Newest first, grouped by day. Older days load on request so a year of entries stays quick.
+  const range = careRange(type), from = CARE_RANGES[range].from(today);
+  const days = [...new Set(entries.map(e => startOfDay(e.start)))].filter(d => d >= from);
+  const shown = days.slice(0, state.careDaysShown);
+  const list = shown.map(d => `
+    <div class="care-day">${fmtDay(d)}<span>${type==='health' || type==='milestone' ? '' : careDayText(type, careDaySummary(type, d))}</span></div>
+    ${entries.filter(e => startOfDay(e.start) === d).map(e => careRowHTML(e)).join('')}`).join('');
+
+  return `
+  ${careBannerSlotHTML()}
+  <div class="card">
+    <div class="card-header-row"><h2 style="display:flex;align-items:center;gap:10px;">${careIcon(type)}${CARE_TYPES[type].label}</h2></div>
+    ${stats ? `<div class="care-stats">${stats}</div>` : ''}
+    <div class="care-actions" style="max-width:460px;">${actions}</div>
+    ${extra}
+  </div>
+  <div class="card">
+    <div class="card-header-row">
+      <h2>History</h2>
+      <select id="care-range" class="care-range" aria-label="How much history to show">
+        ${Object.keys(CARE_RANGES).map(k => `<option value="${k}" ${k===range?'selected':''}>${CARE_RANGES[k].label}</option>`).join('')}
+      </select>
+    </div>
+    ${careChartHTML(type)}
+    ${list || `<div class="empty">${entries.length ? `Nothing logged in this range.<br><button type="button" class="care-link" id="care-range-all">Show all time</button>` : 'Nothing logged yet.'}</div>`}
+    ${days.length > shown.length ? `<button type="button" class="btn ghost small" id="care-more" style="margin-top:14px;">Show older days</button>` : ''}
+  </div>
+  ${careFormHTML()}`;
+}
+
+// ---- Add / edit form ----
+// The draft lives in state.careForm so the form can redraw (e.g. Bottle -> Nursing) without losing
+// what's typed. Incoming syncs don't redraw the page while it's open — see safeRerenderFromRemote().
+function openCareForm(type, entry){
+  let d;
+  if(entry){
+    d = { ...entry };
+    // Nursing is stored as start + end but edited as a duration.
+    if(nursingMins(entry)) d.mins = Math.max(1, Math.round(nursingMins(entry)));
+  } else {
+    const now = Date.now();
+    d = { type, start: now };
+    if(type === 'feed'){
+      const prev = lastCare('feed'), prevBottle = careEntries('feed').find(e => e.method === 'bottle' && e.amount);
+      d.method = prev ? prev.method : 'bottle';
+      d.unit = careUnit();
+      if(prevBottle){
+        d.amount = (prevBottle.unit || 'oz') === d.unit ? prevBottle.amount : (d.unit === 'ml' ? Math.round(toMl(prevBottle)) : Math.round(toMl(prevBottle)/ML_PER_OZ*2)/2);
+        d.milk = prevBottle.milk;
+      }
+      // Suggest the breast that wasn't used last time.
+      const prevNurse = careEntries('feed').find(e => e.method === 'nursing');
+      d.breast = prevNurse && prevNurse.breast === 'left' ? 'right' : 'left';
+    }
+    if(type === 'sleep'){ d.start = now - HOUR_MS; d.end = now; }
+    if(type === 'diaper') d.kind = 'wet';
+    if(type === 'milestone') d.kind = 'smile';
+    if(type === 'health'){ d.kind = 'temperature'; d.unit = tempUnit(); }
+  }
+  state.careForm = { draft: d, isNew: !entry, error: '' };
+  state.openMenuId = null;
+  render();
+}
+function closeCareForm(){ state.careForm = null; render(); }
+
+function chipsHTML(field, options, value){
+  return `<div class="care-chips" role="group">${Object.keys(options).map(k => `<button type="button" class="care-chip ${k===value?'active':''}" aria-pressed="${k===value}" data-field="${field}" data-value="${k}">${options[k]}</button>`).join('')}</div>`;
+}
+function careFormHTML(){
+  const f = state.careForm;
+  if(!f) return '';
+  const d = f.draft;
+  let body = '';
+  const timeInput = (field, label) => `<label for="care-${field}">${label}</label><input type="datetime-local" id="care-${field}" data-time="${field}" value="${d[field] ? toLocalInput(d[field]) : ''}" />`;
+  const textInput = (field, label, placeholder) => `<label for="care-${field}">${label}</label><input type="text" id="care-${field}" data-text="${field}" value="${escapeHtml(String(d[field] == null ? '' : d[field]))}" placeholder="${escapeHtml(placeholder || '')}" />`;
+
+  if(d.type === 'feed'){
+    body += chipsHTML('method', FEED_METHODS, d.method);
+    if(d.method === 'bottle'){
+      body += `<label for="care-amount">Amount</label>
+      <div class="care-amount">
+        <button type="button" class="btn ghost" data-step="-1" aria-label="Less">−</button>
+        <input type="text" inputmode="decimal" id="care-amount" data-text="amount" value="${d.amount == null ? '' : escapeHtml(String(d.amount))}" placeholder="0" />
+        <span class="unit">${d.unit}</span>
+        <button type="button" class="btn ghost" data-step="1" aria-label="More">+</button>
+      </div>
+      <label>Milk</label>${chipsHTML('milk', MILKS, d.milk)}`;
+      body += timeInput('start', 'Time');
+    } else if(d.method === 'nursing'){
+      body += `<label>Side</label>${chipsHTML('breast', BREASTS, d.breast)}`;
+      if(f.isNew) body += `<button type="button" class="btn block" id="care-start-timer">Start timer now</button><p class="care-sub" style="text-align:center;margin:10px 0 0;">or log a feed that already happened</p>`;
+      body += timeInput('start', 'Started');
+      if(!d.running) body += `<label for="care-mins">Duration (optional)</label>
+      <div class="care-amount">
+        <button type="button" class="btn ghost" data-step="-5" data-target="mins" aria-label="5 minutes less">−</button>
+        <input type="text" inputmode="numeric" id="care-mins" data-text="mins" value="${d.mins == null ? '' : escapeHtml(String(d.mins))}" />
+        <span class="unit">min</span>
+        <button type="button" class="btn ghost" data-step="5" data-target="mins" aria-label="5 minutes more">+</button>
+      </div>`;
+    } else {
+      body += textInput('food', 'Food', 'e.g. Mashed banana');
+      body += timeInput('start', 'Time');
+    }
+  } else if(d.type === 'sleep'){
+    body += timeInput('start', 'Fell asleep');
+    if(!d.running) body += timeInput('end', 'Woke up');
+  } else if(d.type === 'diaper'){
+    body += chipsHTML('kind', DIAPER_KINDS, d.kind);
+    body += timeInput('start', 'Time');
+  } else if(d.type === 'milestone'){
+    body += chipsHTML('kind', MILESTONES, d.kind);
+    if(d.kind === 'other') body += textInput('value', 'What happened', 'e.g. Waved bye-bye');
+    body += `<label for="care-date">Date</label><input type="date" id="care-date" value="${d.start ? toLocalInput(d.start).slice(0,10) : ''}" max="${toLocalInput(Date.now()).slice(0,10)}" />`;
+  } else {
+    const kinds = {}; Object.keys(HEALTH_KINDS).forEach(k => { kinds[k] = HEALTH_KINDS[k].label; });
+    body += chipsHTML('kind', kinds, d.kind);
+    if(d.kind === 'temperature'){
+      body += `<label for="care-value">Temperature (°${d.unit || 'F'})</label><input type="text" inputmode="decimal" id="care-value" data-text="value" value="${escapeHtml(String(d.value == null ? '' : d.value))}" placeholder="${d.unit === 'C' ? '37.0' : '98.6'}" />`;
+    } else {
+      const k = HEALTH_KINDS[d.kind] || HEALTH_KINDS.other;
+      body += textInput('value', k.field, k.placeholder);
+    }
+    body += timeInput('start', 'Time');
+  }
+  body += textInput('note', 'Note (optional)', '');
+
+  const names = { feed:'feeding', sleep:'sleep', diaper:'diaper', health:'health event', milestone:'milestone' };
+  return `
+  <div class="modal-overlay" id="care-modal-overlay">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-label="${f.isNew ? 'Log' : 'Edit'} ${names[d.type]}">
+      <div class="modal-header">
+        <h2 style="margin:0;">${f.isNew ? 'Log' : 'Edit'} ${names[d.type]}</h2>
+        <button type="button" class="modal-close-btn" id="care-modal-close" title="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        ${body}
+        <div class="err" id="care-err" role="alert">${escapeHtml(f.error)}</div>
+        <div class="care-form-actions">
+          <button type="button" class="btn ghost" id="care-cancel">Cancel</button>
+          <button type="button" class="btn" id="care-save">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// Returns the entry to save, or a string saying what to fix. Drops fields that belong to a choice
+// the person switched away from (e.g. an amount left over from Bottle after picking Nursing).
+function finishCareDraft(draft, original){
+  const d = { ...draft };
+  const parse = v => { const n = Number(String(v).trim().replace(',', '.')); return isFinite(n) ? n : NaN; };
+  const mins = d.mins; delete d.mins;
+  if(!d.start) return d.type === 'milestone' ? 'Pick a date.' : 'Enter a time.';
+  if(d.start > Date.now() + 5*MIN_MS) return 'That time is in the future.';
+  if(d.type === 'feed'){
+    if(d.method === 'bottle'){
+      delete d.breast; delete d.food; delete d.end; delete d.running;
+      if(d.amount != null && String(d.amount).trim() !== ''){
+        d.amount = parse(d.amount);
+        if(!(d.amount > 0)) return 'Enter the amount as a number, or leave it blank.';
+      } else { delete d.amount; delete d.unit; }
+    } else {
+      delete d.amount; delete d.unit; delete d.milk;
+      if(d.method === 'nursing'){
+        delete d.food;
+        if(!d.running){
+          const old = original && nursingMins(original);
+          if(mins == null || String(mins).trim() === '') delete d.end;
+          else {
+            const n = parse(mins);
+            if(!(n > 0)) return 'Enter the duration in minutes, or leave it blank.';
+            // Untouched on an edit: keep the timer's exact length instead of the rounded minutes.
+            d.end = d.start + (old && n === Math.max(1, Math.round(old)) ? old : n) * MIN_MS;
+            if(d.end > Date.now() + 5*MIN_MS) return 'That feed would end in the future. Check the start time and duration.';
+          }
+        }
+      }
+      else { delete d.breast; delete d.end; delete d.running; }
+    }
+  }
+  if(d.type === 'sleep' && !d.running && !d.end) return 'Enter when baby woke up.';
+  if(d.end && !d.running){
+    if(d.end <= d.start) return 'The end time needs to be after the start time.';
+    if(d.end > Date.now() + 5*MIN_MS) return 'The end time is in the future.';
+    if(d.end - d.start > DAY_MS) return 'That is longer than 24 hours. Check the dates.';
+  }
+  if(d.type === 'milestone'){
+    if(d.kind !== 'other') delete d.value;
+    else if(!String(d.value || '').trim()) return 'Add a few words about what happened.';
+  }
+  if(d.type === 'health'){
+    if(d.kind === 'temperature'){
+      d.value = parse(d.value == null || d.value === '' ? 'x' : d.value);
+      if(!(d.value > 0)) return 'Enter the temperature as a number.';
+      d.unit = d.unit || tempUnit();
+    } else {
+      delete d.unit;
+      if(!d.value && !d.note) return 'Add a few words about what happened.';
+    }
+  }
+  return d;
+}
+
+function bindCareEvents(){
+  bindCareBanner();
+  root.querySelectorAll('[data-care-tab]').forEach(b => { b.onclick = () => { state.tab = b.dataset.careTab; render(); window.scrollTo(0,0); }; });
+  root.querySelectorAll('[data-care-add]').forEach(b => { b.onclick = () => openCareForm(b.dataset.careAdd); });
+  root.querySelectorAll('[data-care-start]').forEach(b => {
+    b.onclick = () => { if(!runningCare(b.dataset.careStart)) saveCareEntry({ type: b.dataset.careStart, start: Date.now(), running: true }); render(); };
+  });
+  root.querySelectorAll('[data-care-stop]').forEach(b => {
+    b.onclick = () => {
+      // Both phones may have started one at the same moment, so stop every running one.
+      careEntries(b.dataset.careStop).filter(e => e.running).forEach(e => {
+        saveCareEntry({ ...e, running: undefined, end: Math.max(Date.now(), e.start + 1000) });
+      });
+      render();
+    };
+  });
+  root.querySelectorAll('[data-diaper]').forEach(b => {
+    b.onclick = () => { saveCareEntry({ type:'diaper', kind: b.dataset.diaper, start: Date.now() }); render(); };
+  });
+  root.querySelectorAll('[data-care-edit]').forEach(b => {
+    b.onclick = () => { const e = state.careLog[b.dataset.careEdit]; if(e) openCareForm(e.type, e); };
+  });
+  root.querySelectorAll('[data-care-delete]').forEach(b => {
+    b.onclick = () => {
+      const e = state.careLog[b.dataset.careDelete];
+      if(!e || !confirm(`Delete "${careTitle(e)}" (${careMeta(e)})?`)) return;
+      state.openMenuId = null;
+      deleteCareEntry(e.id);
+      render();
+    };
+  });
+  const more = document.getElementById('care-more');
+  if(more) more.onclick = () => { state.careDaysShown += 31; render(); };
+  const range = document.getElementById('care-range');
+  if(range) range.onchange = () => { state.careRange[state.tab] = range.value; state.careDaysShown = 31; render(); };
+  const rangeAll = document.getElementById('care-range-all');
+  if(rangeAll) rangeAll.onclick = () => { state.careRange[state.tab] = 'all'; render(); };
+  drawCareCharts();
+  const every = document.getElementById('feed-every');
+  if(every) every.onchange = async () => { const v = Number(every.value); every.blur(); saveCareSetting('feedEveryHours', v || null); render(); };
+  const birthSave = document.getElementById('birth-save');
+  if(birthSave){
+    birthSave.onclick = async () => {
+      const v = document.getElementById('birth-input').value;
+      if(!v || v > toLocalInput(Date.now()).slice(0,10)){ document.getElementById('birth-err').textContent = 'Pick a date that is today or earlier.'; return; }
+      state.info.birthDate = v;
+      saveHousehold('info');
+      render();
+    };
+  }
+  const show = document.getElementById('sides-show'), open = document.getElementById('sides-open');
+  if(show) show.onchange = () => { show.blur(); setSides({ show: show.value }); };
+  if(open) open.onchange = () => { open.blur(); setSides({ open: open.value }); };
+  const reveal = document.getElementById('sides-reveal');
+  if(reveal) reveal.onclick = () => {
+    document.getElementById('baby-info-save').click(); // keep a birth date that was just typed
+    state.settingsTab = 'sides'; render();
+  };
+  ['unit','tempUnit'].forEach(k => {
+    const sel = document.getElementById(`care-setting-${k}`);
+    if(sel) sel.onchange = () => { sel.blur(); saveCareSetting(k, sel.value); render(); };
+  });
+
+  const f = state.careForm;
+  const overlay = document.getElementById('care-modal-overlay');
+  if(!f || !overlay) return;
+  const d = f.draft;
+  document.getElementById('care-modal-close').onclick = closeCareForm;
+  document.getElementById('care-cancel').onclick = closeCareForm;
+  overlay.onclick = (e) => { if(e.target === overlay) closeCareForm(); };
+  overlay.querySelectorAll('[data-field]').forEach(b => {
+    b.onclick = () => {
+      const { field, value } = b.dataset;
+      // "Milk" and similar optional chips can be tapped again to clear them.
+      if(field === 'milk' && d.milk === value) delete d.milk;
+      else {
+        if(field === 'kind' && d.type === 'health' && d.kind !== value){ delete d.value; d.unit = tempUnit(); }
+        d[field] = value;
+      }
+      if(field === 'method' && value === 'bottle' && !d.unit) d.unit = careUnit();
+      f.error = '';
+      const top = overlay.querySelector('.modal-panel').scrollTop;
+      render();
+      const panel = root.querySelector('#care-modal-overlay .modal-panel');
+      if(panel) panel.scrollTop = top;
+    };
+  });
+  // Logging a feed that just finished: until a start time is picked, count it back from now.
+  const backdate = () => {
+    if(!f.isNew || f.startPicked) return;
+    const n = Number(d.mins);
+    d.start = Date.now() - (n > 0 && n <= 1440 ? n : 0) * MIN_MS;
+    document.getElementById('care-start').value = toLocalInput(d.start);
+  };
+  overlay.querySelectorAll('[data-text]').forEach(i => { i.oninput = () => { d[i.dataset.text] = i.value; if(i.dataset.text === 'mins') backdate(); }; });
+  overlay.querySelectorAll('[data-time]').forEach(i => { i.onchange = i.oninput = () => { if(i.dataset.time === 'start') f.startPicked = true; d[i.dataset.time] = i.value ? new Date(i.value).getTime() : undefined; }; });
+  const dateInput = document.getElementById('care-date');
+  // Milestones are dated, not timed: today counts as now, any other day as its noon.
+  if(dateInput) dateInput.onchange = dateInput.oninput = () => {
+    const v = dateInput.value;
+    d.start = !v ? undefined : v === toLocalInput(Date.now()).slice(0,10) ? Date.now() : new Date(v + 'T12:00').getTime();
+  };
+  overlay.querySelectorAll('[data-step]').forEach(b => {
+    b.onclick = () => {
+      if(b.dataset.target === 'mins'){
+        d.mins = Math.max(0, (Math.round(Number(d.mins)) || 0) + Number(b.dataset.step)) || '';
+        document.getElementById('care-mins').value = d.mins;
+        backdate();
+        return;
+      }
+      const step = d.unit === 'ml' ? 10 : 0.5;
+      const cur = Number(String(d.amount == null ? 0 : d.amount).replace(',', '.')) || 0;
+      d.amount = Math.max(0, Math.round((cur + step * Number(b.dataset.step)) * 100) / 100);
+      document.getElementById('care-amount').value = d.amount;
+    };
+  });
+  const timer = document.getElementById('care-start-timer');
+  if(timer) timer.onclick = () => {
+    if(!runningCare('feed')) saveCareEntry({ type:'feed', method:'nursing', breast:d.breast, note:d.note, start:Date.now(), running:true });
+    closeCareForm();
+  };
+  document.getElementById('care-save').onclick = () => {
+    const result = finishCareDraft(d, state.careLog[d.id]);
+    if(typeof result === 'string'){ f.error = result; document.getElementById('care-err').textContent = result; return; }
+    saveCareEntry(result);
+    closeCareForm();
+  };
+}
+
+// Keeps "2h ago" and running timers current without redrawing the page.
+setInterval(() => {
+  document.querySelectorAll('[data-timer]').forEach(el => { el.textContent = fmtTimer(Date.now() - Number(el.dataset.timer)); });
+  document.querySelectorAll('[data-ago]').forEach(el => { el.textContent = fmtAgo(Number(el.dataset.ago)); });
+  document.querySelectorAll('[data-dur]').forEach(el => { el.textContent = fmtDur(Date.now() - Number(el.dataset.dur)); });
+}, 1000);
 
 function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
@@ -3960,10 +5132,11 @@ function bindTabEvents(){
       const text = document.getElementById('home-notes-text').value.trim();
       if(!text) return;
       const visibility = document.getElementById('home-notes-visibility').value;
+      const side = document.getElementById('home-notes-side').value;
       const themeId = document.getElementById('home-notes-section').value;
       const theme = state.noteThemes.find(t => t.id === themeId);
       if(!theme) return;
-      theme.notes.push({ id: uid(), text, authorName: state.name, createdAt: new Date().toISOString(), visibility });
+      theme.notes.push({ id: uid(), text, authorName: state.name, createdAt: new Date().toISOString(), visibility, side });
       state.activeNoteThemeId = theme.id;
       personalSet('active-note-theme-id', theme.id);
       await saveHousehold('noteThemes');
@@ -4051,10 +5224,11 @@ function bindTabEvents(){
       const text = sanitizeJournalHTML(box.innerHTML);
       if(!box.textContent.trim()) return;
       const visibility = document.getElementById('notes-new-visibility').value;
+      const side = document.getElementById('notes-new-side').value;
       const themeId = document.getElementById('notes-new-theme').value;
       const theme = state.noteThemes.find(t => t.id === themeId);
       if(!theme) return;
-      theme.notes.push({ id: uid(), text, authorName: state.name, createdAt: new Date().toISOString(), visibility });
+      theme.notes.push({ id: uid(), text, authorName: state.name, createdAt: new Date().toISOString(), visibility, side });
       // Jump the view to whichever theme the note was filed under, so it's immediately visible
       // even if that's a different theme than the one currently on screen.
       state.activeNoteThemeId = theme.id;
@@ -4100,6 +5274,7 @@ function bindTabEvents(){
       const visibility = wrap.querySelector('.notes-edit-visibility').value;
       const entry = theme.notes.find(e => e.id === id);
       entry.text = text;
+      entry.side = wrap.querySelector('.notes-edit-side').value;
       entry.visibility = visibility;
       state.editingId = null;
       await saveHousehold('noteThemes');
@@ -4182,7 +5357,8 @@ function bindTabEvents(){
       if(state.noteThemes.length <= 1) return; // always keep at least one theme
       const target = state.noteThemes.find(t => t.id === btn.dataset.id);
       if(!target) return;
-      if(!confirm(`Delete the "${target.name}" section? This will permanently remove all ${target.notes.length} note${target.notes.length===1?'':'s'} in it.`)) return;
+      const hidden = target.notes.filter(n => !noteOnSide(n)).length;
+      if(!confirm(`Delete the "${target.name}" section? This will permanently remove all ${target.notes.length} note${target.notes.length===1?'':'s'} in it${hidden ? `, including ${hidden} that only show${hidden===1?'s':''} on the ${state.side === 'post' ? 'Pregnancy' : 'Baby'} side` : ''}.`)) return;
       state.noteThemes = state.noteThemes.filter(t => t.id !== target.id);
       delete state.noteThemeFilters[target.id];
       if(state.activeNoteThemeId === target.id){
@@ -4262,6 +5438,7 @@ function bindTabEvents(){
       personalSet('display-name', '');
       personalSet('household-code', '');
       state.name = null; state.code = null; state.liveAttached = false;
+      state.careLog = {}; state.careSettings = {};
       render();
     };
   }
@@ -4272,6 +5449,7 @@ function bindTabEvents(){
     babyInfoSave.onclick = async () => {
       const dueVal = document.getElementById('due-input').value;
       state.info.dueDate = dueVal || null;
+      state.info.birthDate = document.getElementById('birth-date-input').value || null;
       state.info.motherName = document.getElementById('mother-name').value.trim();
       state.info.fatherName = document.getElementById('father-name').value.trim();
       const genderVal = document.getElementById('baby-gender-select').value;
