@@ -5025,7 +5025,8 @@ setInterval(() => {
 // Entry shapes, all with { id, type, start, note?, by, createdAt, updatedAt, updatedBy }:
 //   contraction: end?, running?, strength? ('mild'|'moderate'|'strong')
 //   event: kind (see LABOR_EVENTS), value?
-//   end: closes a labor. outcome 'born' (with `born`, the birth time in ms) or 'stopped'
+//   end: closes a labor. outcome 'born' (with `born`, the birth time in ms), 'stopped',
+//        or 'done' (stopped tracking, such as on reaching the hospital, with baby still on the way)
 //
 // There is no "labor started" entry. A labor is simply everything logged since the last `end`, so
 // looking at this page turns nothing on for the other phone, and two phones can't start two labors.
@@ -5068,13 +5069,13 @@ function laborRecords(){
 }
 function activeLabor(){ return laborRecords().find(r => !r.end) || null; }
 function runningContraction(rec){ return rec && rec.contractions.find(c => c.running); }
-// The record on screen: the one being looked back at, the labor in progress, or, once baby is
-// here, the one that just finished. null means a fresh page, ready for the first contraction.
+// The record on screen: the one being looked back at, the labor in progress, or the one
+// that just finished if it ended in anything but contractions stopping. null means a fresh page, ready for the first contraction.
 function shownLabor(records = laborRecords()){
   const past = records.find(r => r.end && r.end.id === state.laborPast);
   if(past) return past;
   const last = records[records.length - 1];
-  return last && (!last.end || last.end.outcome === 'born') ? last : null;
+  return last && (!last.end || last.end.outcome !== 'stopped') ? last : null;
 }
 function fmtLen(ms){
   const s = Math.round(Math.max(0, ms) / 1000);
@@ -5129,10 +5130,17 @@ function openLabor(){
 
 // ---- Where labor mode shows in the rest of the app ----
 function laborHomeHTML(){
-  const mode = laborButtonSetting();
-  if(state.info.birthDate || mode === 'off' || (mode === 'auto' && !laborLate())) return '';
-  const last = laborRecords().pop();
+  const mode = laborButtonSetting(), last = laborRecords().pop();
+  if(state.info.birthDate || mode === 'off') return '';
   if(last && (!last.end || last.end.outcome === 'born')) return ''; // in progress shows its own bar
+  if(last && last.end.outcome === 'done') return `
+    <div class="home-grid-row home-grid-row-full">
+      <div class="card labor-home">
+        <div><h2>Has baby arrived?</h2><p>Tap when you're ready to start tracking feeds, sleep and diapers.</p></div>
+        <button type="button" class="btn" data-labor-born>Baby is here</button>
+      </div>
+    </div>`;
+  if(mode === 'auto' && !laborLate()) return '';
   return `
     <div class="home-grid-row home-grid-row-full">
       <div class="card labor-home">
@@ -5255,7 +5263,7 @@ function laborHistoryHTML(rec){
   </div>`;
 }
 function laborRecordLabel(r){
-  const what = r.end.outcome === 'born' ? 'Baby born' : 'Contractions stopped';
+  const what = { born:'Baby born', done:'Done tracking' }[r.end.outcome] || 'Contractions stopped';
   return `${fmtDay(r.entries[0].start)}: ${what}, ${r.contractions.length} recorded`;
 }
 function laborPageHTML(){
@@ -5269,7 +5277,13 @@ function laborPageHTML(){
       <p>Born ${fmtDayInText(rec.end.born)} at ${fmtTime(rec.end.born)}</p>
       <button type="button" class="btn" id="labor-to-baby">Go to Baby</button>
     </div>`;
-  else if(ended) top = `<div class="card"><h2>${fmtDay(rec.entries[0].start)}</h2><p class="care-sub">Contractions stopped. Ended ${fmtDayInText(rec.end.start)} at ${fmtTime(rec.end.start)}.</p></div>`;
+  else if(ended && rec.end.outcome === 'done' && rec === latest) top = `
+    <div class="card labor-born">
+      <h2>Done tracking</h2>
+      <p>Ended ${fmtDayInText(rec.end.start)} at ${fmtTime(rec.end.start)}. ${state.info.birthDate ? 'Everything you recorded is below.' : 'When baby arrives, tap below to turn on the Baby side.'}</p>
+      ${state.info.birthDate ? '' : `<button type="button" class="btn" data-labor-born>Baby is here</button>`}
+    </div>`;
+  else if(ended) top = `<div class="card"><h2>${fmtDay(rec.entries[0].start)}</h2><p class="care-sub">${rec.end.outcome === 'done' ? 'Done tracking' : 'Contractions stopped'}. Ended ${fmtDayInText(rec.end.start)} at ${fmtTime(rec.end.start)}.</p></div>`;
   return `
   <div class="labor-page">
     <div class="labor-top">
@@ -5282,9 +5296,9 @@ function laborPageHTML(){
     <div class="labor-overview" id="labor-overview">${laborOverviewHTML(rec)}</div>
     ${ended ? '' : laborActionHTML(rec)}
     ${rec ? laborHistoryHTML(rec) : ''}
-    ${rec && !ended ? `<button type="button" class="btn block ghost" id="labor-end" style="min-height:52px;">Baby is here, or contractions stopped</button>` : ''}
+    ${rec && !ended ? `<button type="button" class="btn block ghost" id="labor-end" style="min-height:52px;">End labor mode</button>` : ''}
     ${ended ? `<div class="labor-foot">
-      ${rec === latest && !active ? `<button type="button" class="labor-link" id="labor-reopen">Ended by mistake? Reopen</button>` : ''}
+      ${rec === latest && !active ? `<button type="button" class="labor-link" id="labor-reopen">${rec.end.outcome === 'done' ? 'Start tracking again' : 'Ended by mistake? Reopen'}</button>` : ''}
       <button type="button" class="labor-link danger" id="labor-delete-record">Delete this record</button>
     </div>` : ''}
     ${past.length && !state.laborPast ? `<div class="card" style="margin-top:18px;"><h2 style="margin-bottom:6px;">Earlier records</h2>${[...past].reverse().map(r => `<div><button type="button" class="labor-link" data-labor-past="${escapeHtml(r.end.id)}">${laborRecordLabel(r)}</button></div>`).join('')}</div>` : ''}
@@ -5398,7 +5412,9 @@ function tapContraction(){
 }
 function endLabor(outcome, born){
   stopContractions();
-  saveCareEntry({ type:'end', start: Date.now(), outcome, born }, 'labor');
+  // Baby arriving after "Done tracking here" finishes that same record, rather than adding an empty one.
+  const last = laborRecords().pop(), done = last && last.end && last.end.outcome === 'done' ? last.end : null;
+  saveCareEntry({ ...(done || { type:'end', start: Date.now() }), outcome, born }, 'labor');
   state.laborForm = null; state.laborPast = null;
   if(outcome === 'born'){ state.info.birthDate = toLocalInput(born).slice(0,10); goToBaby(); }
   else { render(); window.scrollTo(0, 0); }
@@ -5416,10 +5432,10 @@ function goToBaby(){
 
 // ---- Add / edit / end form ----
 // Works like the Baby side's form: the draft is in state.laborForm, and incoming syncs wait for it.
-function openLaborForm(kind, entry){
+function openLaborForm(kind, entry, outcome){
   const now = Date.now();
   let d;
-  if(kind === 'end') d = { born: now };
+  if(kind === 'end') d = { born: now, outcome };
   else if(entry) d = { ...entry, secs: entry.type === 'contraction' && entry.end ? Math.round((entry.end - entry.start) / 1000) : '' };
   else d = kind === 'contraction' ? { type:'contraction', start: now - 5*MIN_MS, secs: 60 } : { type:'event', start: now };
   state.laborForm = { kind, draft: d, isNew: !entry, error: '' };
@@ -5438,9 +5454,10 @@ function laborFormHTML(){
     title = 'End this labor?';
     body = `<div class="labor-end-options">
       <button type="button" class="btn" data-labor-outcome="born">Baby is here</button>
+      <button type="button" class="btn ghost" data-labor-outcome="done">Done tracking here</button>
       <button type="button" class="btn ghost" data-labor-outcome="stopped">Contractions stopped</button>
     </div>
-    <p class="care-sub" style="margin-top:14px;">Everything you recorded is kept either way.</p>`;
+    <p class="care-sub" style="margin-top:14px;">Everything you recorded is kept. If you're done tracking before baby arrives, you can mark the birth later.</p>`;
     save = '';
   } else if(f.kind === 'end'){
     title = 'Baby is here';
@@ -5515,6 +5532,7 @@ function finishLaborDraft(draft, original){
 
 function bindLaborEvents(){
   root.querySelectorAll('[data-labor-open]').forEach(b => { b.onclick = openLabor; });
+  root.querySelectorAll('[data-labor-born]').forEach(b => { b.onclick = () => { openLabor(); openLaborForm('end', null, 'born'); }; });
   const setting = document.getElementById('labor-button');
   if(setting) setting.onchange = () => { setting.blur(); state.info.laborButton = setting.value; saveHousehold('info'); render(); };
   if(state.tab !== 'labor') return;
@@ -5585,7 +5603,7 @@ function bindLaborEvents(){
     const panel = root.querySelector('#labor-modal-overlay .modal-panel');
     if(panel) panel.scrollTop = top;
   };
-  all('outcome', v => { if(v === 'stopped') endLabor('stopped'); else { d.outcome = v; redraw(); } });
+  all('outcome', v => { if(v !== 'born') endLabor(v); else { d.outcome = v; redraw(); } });
   overlay.querySelectorAll('[data-field]').forEach(b => {
     b.onclick = () => {
       const { field, value } = b.dataset;
