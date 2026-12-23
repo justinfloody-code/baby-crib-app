@@ -1,0 +1,69 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "households": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
+    "familyCodes": {
+      "$jc": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || root.child('family/'+data.child('f').val()+'/parents/'+auth.uid).exists()) && (!newData.exists() || root.child('family/'+newData.child('f').val()+'/parents/'+auth.uid).exists())",
+        ".validate": "$jc.matches(/^[A-Z0-9]{8}$/) && newData.child('f').isString() && newData.child('m').isString()",
+        "f": {
+          ".validate": "newData.isString()"
+        },
+        "m": {
+          ".validate": "newData.isString()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "family": {
+      "$f": {
+        ".read": "auth != null && root.child('family/'+$f+'/parents/'+auth.uid).exists()",
+        ".write": "auth != null && root.child('family/'+$f+'/parents/'+auth.uid).exists()",
+        "code": {
+          ".write": "auth != null && !data.exists() && newData.isString() && root.child('households/'+newData.val()+'/family/id').val() === $f"
+        },
+        "parents": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.isString() && newData.val() === root.child('family/'+$f+'/code').val()"
+          }
+        },
+        "devices": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (newData.child('code').isString() && newData.child('code').val().matches(/^[A-Z0-9]{8}$/) && newData.child('m').isString() && root.child('familyCodes/'+newData.child('code').val()+'/f').val() === $f && root.child('familyCodes/'+newData.child('code').val()+'/m').val() === newData.child('m').val()))"
+          }
+        },
+        "members": {
+          "$m": {
+            ".read": "auth != null && root.child('family/'+$f+'/devices/'+auth.uid+'/m').val() === $m"
+          }
+        },
+        "about": {
+          ".read": "auth != null && root.child('family/'+$f+'/members/'+root.child('family/'+$f+'/devices/'+auth.uid+'/m').val()).exists()"
+        },
+        "pages": {
+          "$s": {
+            ".read": "auth != null && (root.child('family/'+$f+'/members/'+root.child('family/'+$f+'/devices/'+auth.uid+'/m').val()+'/access/'+$s).val() === 'view' || root.child('family/'+$f+'/members/'+root.child('family/'+$f+'/devices/'+auth.uid+'/m').val()+'/access/'+$s).val() === 'add')"
+          }
+        },
+        "care": {
+          "$type": {
+            ".read": "auth != null && (root.child('family/'+$f+'/members/'+root.child('family/'+$f+'/devices/'+auth.uid+'/m').val()+'/access/'+$type).val() === 'view' || root.child('family/'+$f+'/members/'+root.child('family/'+$f+'/devices/'+auth.uid+'/m').val()+'/access/'+$type).val() === 'add')",
+            "$id": {
+              ".write": "auth != null && root.child('family/'+$f+'/members/'+root.child('family/'+$f+'/devices/'+auth.uid+'/m').val()+'/access/'+$type).val() === 'add' && newData.exists() && (data.exists() ? ((data.child('m').val() === root.child('family/'+$f+'/devices/'+auth.uid+'/m').val() && newData.child('m').val() === data.child('m').val()) || (data.child('running').val() === true && !newData.hasChild('running') && !newData.hasChild('deleted') && newData.child('m').val() === data.child('m').val() && newData.child('start').val() === data.child('start').val() && newData.child('by').val() === data.child('by').val())) : (newData.child('m').val() === root.child('family/'+$f+'/devices/'+auth.uid+'/m').val() && !newData.hasChild('h'))) && (!newData.hasChild('h') || newData.child('h').val() === data.child('h').val()) && newData.child('id').val() === $id && newData.child('type').val() === $type && newData.child('start').isNumber() && newData.child('updatedAt').isNumber() && (!newData.hasChild('end') || newData.child('end').isNumber()) && (!newData.hasChild('note') || (newData.child('note').isString() && newData.child('note').val().length <= 2000)) && (!newData.hasChild('food') || (newData.child('food').isString() && newData.child('food').val().length <= 500)) && (!newData.hasChild('by') || (newData.child('by').isString() && newData.child('by').val().length <= 100)) && (!newData.hasChild('updatedBy') || (newData.child('updatedBy').isString() && newData.child('updatedBy').val().length <= 100))"
+            }
+          }
+        }
+      }
+    }
+  }
+}

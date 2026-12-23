@@ -1327,6 +1327,17 @@
   .care-form-actions .btn{ flex:1; min-height:48px; }
   .side-pill{ font: var(--md-type-label-sm); padding:3px 9px; border-radius:var(--md-shape-full); background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
 
+  /* ==================== Family sharing ==================== */
+  .fam-row{ padding:16px 0; border-bottom:1px solid var(--md-outline-variant); }
+  .fam-name{ font-size:16px; color:var(--md-on-surface); overflow-wrap:anywhere; }
+  .fam-group{ font: var(--md-type-title-sm); color:var(--md-on-surface); margin:22px 0 6px; }
+  .fam-access{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:6px 0; }
+  .fam-access label{ margin:0; min-width:0; }
+  .fam-access small{ display:block; font: var(--md-type-body-sm); text-transform:none; letter-spacing:0; }
+  .fam-access select{ width:150px; flex-shrink:0; margin:0; }
+  .fam-code{ font:700 28px 'JetBrains Mono',monospace; letter-spacing:2px; text-align:center; color:var(--md-on-secondary-container); background:var(--md-secondary-container); border-radius:var(--md-shape-md); padding:18px 8px; margin-top:14px; user-select:all; }
+  .fam-list{ margin:0; padding-left:22px; line-height:1.7; color:var(--md-on-surface); overflow-wrap:anywhere; }
+
   /* ==================== Labor mode ==================== */
   :root{ --labor-mild:#e09a78; --labor-moderate:#bd5a34; --labor-strong:#75280f; }
   :root[data-theme="dark"]{ --labor-mild:#8a4a30; --labor-moderate:#cf7a52; --labor-strong:#f7c9ae; }
@@ -2167,7 +2178,10 @@ function personalSet(key, value){
 }
 
 // ---------- Shared household data (synced live via Firebase) ----------
-function householdRef(field){ return fbDb.ref(`households/${state.code}/${field}`); }
+function householdRef(field){
+  if(state.member) throw new Error('family members have no household');
+  return fbDb.ref(`households/${state.code}/${field}`);
+}
 
 async function fbFetch(field){
   if(!fbDb) return { exists:false, value:null, ok:false };
@@ -2224,7 +2238,7 @@ document.addEventListener('pointerdown', () => { pressedAt = Date.now(); }, true
 }, 60), true));
 function safeRerenderFromRemote(){
   if(Date.now() - pressedAt < 5000){ redrawAfterPress = true; return; }
-  if(state.careForm || state.laborForm || state.medicalForm) return; // the new data is already in state and shows once the form closes
+  if(state.careForm || state.laborForm || state.medicalForm || state.familyForm) return; // the new data is already in state and shows once the form closes
   const contentEl = document.getElementById('tab-content');
   const active = document.activeElement;
   const typing = active && contentEl && contentEl.contains(active) && (['INPUT','TEXTAREA','SELECT'].includes(active.tagName) || active.isContentEditable);
@@ -2236,8 +2250,9 @@ function attachLiveSync(){
   if(!fbDb || !state.code || state.liveAttached) return;
   state.liveAttached = true;
   fbDb.ref(`households/${state.code}`).on('value', (snap) => {
-    if(state.loading) return; // initial load paints itself once ready
     const val = snap.val() || {};
+    onHouseholdData(val);
+    if(state.loading) return; // initial load paints itself once ready
     if(val.info) state.info = val.info;
     if(state.info.motherName === undefined) state.info.motherName = '';
     if(state.info.fatherName === undefined) state.info.fatherName = '';
@@ -2267,6 +2282,12 @@ function attachLiveSync(){
     }
     safeRerenderFromRemote();
   });
+  watchConnection();
+}
+let connectionWatched = false;
+function watchConnection(){
+  if(connectionWatched) return;
+  connectionWatched = true;
   fbDb.ref('.info/connected').on('value', (snap) => { state.online = !!snap.val(); refreshCareBanner(); });
 }
 
@@ -2373,6 +2394,16 @@ let state = {
   medical: {},
   medicalLoadError: false,
   medicalSaveError: false,
+  // Family sharing (see that section). member is set only on a family member's device, and then
+  // householdRaw and the rest of the household's data are never loaded.
+  member: null,         // { fid, mid, code, name, access }
+  memberGone: false,    // their code was changed or removed
+  memberPages: {}, memberCare: {}, memberAbout: {},
+  joining: null,        // { code } while the "I have a family code" screen is open
+  familyForm: null,     // { draft } while adding or editing someone, or { invite: memberId }
+  familyId: null,
+  familyError: false,
+  householdRaw: null,
   medicalForm: null,    // { key, draft, original, fromLabor } while one card is being edited
   // Set when loadHousehold() couldn't actually read the household's data from Firebase (e.g. a
   // permissions/auth error) — see loadHousehold(). Deliberately kept separate from "loading" so
@@ -2462,6 +2493,25 @@ function noteThemeFilterState(id){
 async function loadPersonal(){
   state.name = personalGet('display-name');
   state.code = personalGet('household-code');
+}
+
+// Forgets who this device belongs to. Nothing shared is changed.
+function leaveHousehold(){
+  if(fbDb && state.code && !state.member){ try{ fbDb.ref(`households/${state.code}`).off(); }catch(e){} }
+  if(state.member){
+    // Tells the parents' list this device has left. It may already have been signed out.
+    const user = firebase.auth().currentUser;
+    if(user) fbDb.ref(`family/${state.member.fid}/devices/${user.uid}`).remove().catch(() => {});
+  }
+  stopMember(); stopFamily();
+  personalSet('member', null);
+  personalSet('display-name', '');
+  personalSet('household-code', '');
+  state.name = null; state.code = null; state.liveAttached = false; state.memberGone = false;
+  state.careLog = {}; state.careSettings = {}; state.careError = false;
+  state.laborLog = {}; state.laborPast = null; state.laborForm = null;
+  state.medical = {}; state.medicalForm = null; state.familyForm = null;
+  state.info = {}; state.tab = 'overview';
 }
 
 async function loadHousehold(){
@@ -2634,7 +2684,7 @@ async function loadHousehold(){
 }
 
 function render(){
-  if(state.name && state.code && !state.loading) keepToVisibleSide();
+  if(state.name && state.code && !state.loading && !state.memberGone && !state.joining) keepToVisibleSide();
   if(state.loading){
     root.innerHTML = `
     <div class="setup-wrap loading-wrap">
@@ -2643,8 +2693,16 @@ function render(){
     </div>`;
     return;
   }
+  if(state.joining){
+    renderJoin();
+    return;
+  }
   if(!state.name || !state.code){
     renderSetup();
+    return;
+  }
+  if(state.memberGone){
+    renderMemberGone();
     return;
   }
   if(state.loadError){
@@ -2664,19 +2722,21 @@ function renderLoadError(){
       <div class="brand-icon" style="margin-bottom:10px;">${cribIcon(34)}</div>
       <span class="eyebrow">${BRAND}</span>
       <h1>Couldn't load your data</h1>
-      <p class="sub">We reached Firebase but the read was rejected — this is almost always a database rules or sign-in issue, not deleted data. Your household code is still <b>${escapeHtml(state.code)}</b>. Check your Firebase Console (Realtime Database rules, and that Anonymous auth is enabled), then try again. Nothing has been changed or overwritten.</p>
+      <p class="sub">${state.member ? 'Check your connection, then try again.' : `We reached Firebase but the read was rejected — this is almost always a database rules or sign-in issue, not deleted data. Your household code is still <b>${escapeHtml(state.code)}</b>. Check your Firebase Console (Realtime Database rules, and that Anonymous auth is enabled), then try again. Nothing has been changed or overwritten.`}</p>
       <button class="btn block" id="load-error-retry">Try again</button>
-      <button class="btn ghost block" id="load-error-switch" style="margin-top:10px;">Use a different household code</button>
+      <button class="btn ghost block" id="load-error-switch" style="margin-top:10px;">Use a different code</button>
     </div>
   </div>`;
   document.getElementById('load-error-retry').onclick = async () => {
     state.loading = true; render();
-    await loadHousehold();
+    state.loadError = false;
+    if(state.member) await loadMember(personalGet('member')); else await loadHousehold();
     state.loading = false;
     render();
   };
   document.getElementById('load-error-switch').onclick = () => {
     state.loadError = false;
+    stopMember(); stopFamily(); personalSet('member', null);
     state.name = null; state.code = null;
     personalSet('household-code', '');
     render();
@@ -2697,8 +2757,11 @@ function renderSetup(){
       <input type="text" id="in-code" placeholder="e.g. MorganBaby25" />
       <button class="btn block" id="btn-join">Join household</button>
       <div class="err" id="setup-err"></div>
+      <p class="sub" style="margin:18px 0 8px;">Grandparent, relative or sitter?</p>
+      <button type="button" class="btn ghost block" id="btn-family">I have a family code</button>
     </div>
   </div>`;
+  document.getElementById('btn-family').onclick = () => { state.joining = {}; render(); };
   document.getElementById('btn-join').onclick = async () => {
     const name = document.getElementById('in-name').value.trim();
     const codeRaw = document.getElementById('in-code').value.trim();
@@ -2706,6 +2769,9 @@ function renderSetup(){
       document.getElementById('setup-err').textContent = 'Enter your name and a household code.';
       return;
     }
+    // A family code typed here by mistake would otherwise start a new, empty household.
+    const found = await findJoinCode(codeRaw).catch(() => null);
+    if(found) return joinFamily(found);
     const code = codeRaw.toLowerCase().replace(/\s+/g,'-');
     state.name = name;
     state.code = code;
@@ -2731,7 +2797,8 @@ function renderApp(){
     return;
   }
 
-  const navLinks = SIDE_TABS[state.side];
+  if(state.tab !== 'profile' || state.profileTab !== 'family') state.familyForm = null;
+  const navLinks = state.member ? memberTabs() : SIDE_TABS[state.side];
 
   root.innerHTML = `
     <div class="topbar-band">
@@ -2743,9 +2810,9 @@ function renderApp(){
             ${navLinks.map(l => `<button type="button" data-tab="${l.tab}" class="header-tab ${state.tab===l.tab?'active':''}">${l.label}</button>`).join('')}
           </nav>
         </div>
-        ${sideSwitchHTML()}
+        ${state.member ? '' : sideSwitchHTML()}
         <div class="who-col">
-          <button type="button" class="who-btn ${state.tab==='profile'?'active':''}" id="profile-btn" title="Open profile" aria-label="${escapeHtml(state.name)}, open profile">${personIconSVG()}<span>${escapeHtml(state.name)}</span></button>
+          <button type="button" class="who-btn ${state.tab==='profile'?'active':''}" id="profile-btn" title="Open ${state.member ? 'account' : 'profile'}" aria-label="${escapeHtml(state.name)}, open ${state.member ? 'account' : 'profile'}">${personIconSVG()}<span>${escapeHtml(state.name)}</span></button>
           <button class="settings-btn" id="settings-btn" aria-label="Settings">⚙<span class="settings-btn-label"> Settings</span></button>
         </div>
       </div>
@@ -2769,7 +2836,10 @@ function renderApp(){
     state.tab = 'settings';
     render();
   };
-  document.getElementById('profile-btn').onclick = () => openProfile();
+  document.getElementById('profile-btn').onclick = () => {
+    if(!state.member) return openProfile();
+    state.tab = 'settings'; state.settingsTab = 'account'; render();
+  };
   document.getElementById('brand-home-btn').onclick = () => {
     state.tab = 'overview'; state.menuOpen = false; state.openMenuId = null; state.editingId = null;
     state.selectedFactsWeek = null; state.showCatSettings = false; state.showAddNoteTheme = false;
@@ -2796,7 +2866,8 @@ function renderApp(){
   // The Home tab's hero deliberately touches the header (one continuous white band); every
   // other page gets a small gap so the header doesn't butt directly against its content.
   content.className = (state.tab === 'overview' && state.side === 'pre') ? '' : 'tab-content-spaced';
-  if(state.side === 'post' && state.tab === 'overview') content.innerHTML = careTodayHTML();
+  if(state.member) content.innerHTML = memberContentHTML();
+  else if(state.side === 'post' && state.tab === 'overview') content.innerHTML = careTodayHTML();
   else if(CARE_TYPES[state.tab]) content.innerHTML = careTrackerHTML(state.tab);
   else if(state.tab === 'overview'){ content.innerHTML = overviewHTML(w); avoidLemonTextOverlap(); }
   else if(state.tab === 'checklist') content.innerHTML = tasksHTML();
@@ -2811,6 +2882,7 @@ function renderApp(){
   bindCareEvents();
   bindLaborEvents();
   bindProfileEvents();
+  bindFamilyEvents();
 }
 
 function overviewHTML(w){
@@ -2970,8 +3042,11 @@ const SETTINGS_TABS = [
 ];
 
 // Baby tracking settings only matter while the Baby side is showing.
-function settingsTabs(){ return SETTINGS_TABS.filter(t => t.key !== 'care' || sideVisible('post')); }
-function settingsTabKey(){ return settingsTabs().some(t => t.key === state.settingsTab) ? state.settingsTab : 'sides'; }
+function settingsTabs(){
+  if(state.member) return SETTINGS_TABS.filter(t => t.key === 'account' || t.key === 'appearance');
+  return SETTINGS_TABS.filter(t => t.key !== 'care' || sideVisible('post'));
+}
+function settingsTabKey(){ return settingsTabs().some(t => t.key === state.settingsTab) ? state.settingsTab : settingsTabs()[0].key; }
 function settingsTabRowHTML(){
   return `
   <div class="tab-scroll-wrap">
@@ -3042,11 +3117,14 @@ function settingsHTML(){
       ${state.notifMessage ? `<div class="notif-status">${escapeHtml(state.notifMessage)}</div>` : ''}
       ${notifPermission === 'denied' ? `<div class="notif-status">Notifications are blocked for this site in your browser. Change that in your browser's site settings, then try a toggle again.</div>` : ''}
     </div>`;
+  } else if(state.member){
+    body = memberAccountHTML();
   } else {
     body = `
     <div class="card">
       <label>Shared household code</label>
       <div class="household-code-display">${escapeHtml(state.code)}</div>
+      <p class="care-sub" style="margin-top:8px;">This opens everything in ${BRAND}, so share it only with your partner. For anyone else, use Family on your profile page.</p>
       <button class="btn ghost small" id="switch-btn" style="margin-top:14px;">Make a new baby</button>
     </div>`;
   }
@@ -3060,6 +3138,7 @@ function settingsHTML(){
 const PROFILE_TABS = [
   { key: 'info', label: "Baby's Info" },
   { key: 'medical', label: 'Medical' },
+  { key: 'family', label: 'Family' },
 ];
 function openProfile(tab){
   if(tab) state.profileTab = tab;
@@ -3077,7 +3156,7 @@ function profileHTML(){
     ${PROFILE_TABS.map(t => `<button type="button" class="settings-tab ${state.profileTab===t.key?'active':''}" data-profile-tab="${t.key}">${t.label}</button>`).join('')}
   </div>
   </div>
-  ${state.profileTab === 'medical' ? medicalHTML() : babyInfoHTML()}`;
+  ${state.profileTab === 'medical' ? medicalHTML() : state.profileTab === 'family' ? familyHTML() : babyInfoHTML()}`;
 }
 function babyInfoHTML(){
   return `
@@ -4270,6 +4349,12 @@ function openingSide(){
 }
 // Runs on every render, because the setting can change from another phone at any moment.
 function keepToVisibleSide(){
+  if(state.member){
+    const tabs = memberTabs();
+    if(state.tab !== 'settings' && !tabs.some(t => t.tab === state.tab)) state.tab = tabs[0].tab;
+    if(state.careForm && !careCanAdd(state.careForm.draft.type)) state.careForm = null;
+    return;
+  }
   if(!sideVisible(state.side)){
     state.side = sidesShown();
     state.careForm = null; state.menuOpen = false;
@@ -4370,7 +4455,8 @@ async function loadCare(){
 function sendCareEntry(id, value, log = 'care'){
   const errorKey = SYNC_LOGS[log].error;
   if(!fbDb) { state[errorKey] = true; return; }
-  householdRef(`${log}/log/${id}`).set(value).then(() => {
+  const ref = state.member ? fbDb.ref(`family/${state.member.fid}/care/${value.type}/${id}`) : householdRef(`${log}/log/${id}`);
+  ref.set(value).then(() => {
     const now = carePending(log)[id];
     // Only clear it if it hasn't been changed again while this write was in flight.
     if(now === null ? value === null : (now && value && now.updatedAt === value.updatedAt)) setCarePending(id, undefined, log);
@@ -4391,13 +4477,24 @@ function saveCareEntry(entry, log = 'care'){
   const now = Date.now();
   const clean = {};
   Object.keys(entry).forEach(k => { if(entry[k] !== undefined && entry[k] !== null && entry[k] !== '') clean[k] = entry[k]; });
-  if(!clean.id){ clean.id = now.toString(36) + uid(); clean.by = state.name; clean.createdAt = now; }
-  clean.updatedAt = now; clean.updatedBy = state.name;
+  if(!clean.id){ clean.id = now.toString(36) + uid(); clean.by = state.name; clean.createdAt = now; if(state.member) clean.m = state.member.mid; }
+  // Always later than the version it replaces, even if that came from a phone whose clock runs ahead.
+  clean.updatedAt = Math.max(now, (entry.updatedAt || 0) + 1); clean.updatedBy = state.name;
   state[SYNC_LOGS[log].entries][clean.id] = clean;
   setCarePending(clean.id, clean, log);
   sendCareEntry(clean.id, clean, log);
 }
 function deleteCareEntry(id, log = 'care'){
+  if(state.member){
+    // Left as a marker for a parent's phone to act on, since the household has its own copy.
+    const e = state.careLog[id];
+    if(!e) return;
+    const gone = { id, type: e.type, m: e.m, start: e.start, by: e.by || state.name, deleted: true, updatedAt: Math.max(Date.now(), (e.updatedAt || 0) + 1) };
+    delete state.careLog[id];
+    setCarePending(id, gone, log);
+    sendCareEntry(id, gone, log);
+    return;
+  }
   delete state[SYNC_LOGS[log].entries][id];
   setCarePending(id, null, log);
   sendCareEntry(id, null, log);
@@ -4427,7 +4524,7 @@ function refreshCareBanner(){
 }
 function bindCareBanner(){
   const retry = document.getElementById('care-retry');
-  if(retry) retry.onclick = async () => { retry.disabled = true; await Promise.all([loadCare(), loadLabor()]); render(); };
+  if(retry) retry.onclick = async () => { retry.disabled = true; if(state.member) flushCarePending(); else await Promise.all([loadCare(), loadLabor()]); render(); };
 }
 
 // ---- Reading the log ----
@@ -4539,7 +4636,7 @@ function careTileHTML(type, big, sub, actions){
     <button type="button" class="care-tile-head" data-care-tab="${type}">${careIcon(type)}${CARE_TYPES[type].label}</button>
     <div class="care-big">${big}</div>
     <div class="care-sub">${sub}</div>
-    <div class="care-actions">${actions}</div>
+    ${careCanAdd(type) ? `<div class="care-actions">${actions}</div>` : ''}
   </div>`;
 }
 function nextFeedText(last){
@@ -4557,7 +4654,7 @@ function careTodayHTML(){
     ? careTileHTML('feed', `<span data-timer="${feedRun.start}">${fmtTimer(Date.now()-feedRun.start)}</span>`, `${escapeHtml(careTitle(feedRun))} now`,
         `<button type="button" class="btn" data-care-stop="feed">Stop</button>`)
     : careTileHTML('feed', feedLast ? `<span data-ago="${feedLast.start}">${fmtAgo(feedLast.start)}</span>` : 'No feeds yet',
-        feedLast ? [escapeHtml(careTitle(feedLast)), nextFeedText(feedLast)].filter(Boolean).join('<br>') : 'Log the first one below',
+        feedLast ? [escapeHtml(careTitle(feedLast)), nextFeedText(feedLast)].filter(Boolean).join('<br>') : careCanAdd('feed') ? 'Log the first one below' : '',
         `<button type="button" class="btn" data-care-add="feed">Log feeding</button>`);
 
   const lastWake = sleepLast && careEntries('sleep').reduce((m,e) => Math.max(m, e.end || 0), 0);
@@ -4565,11 +4662,11 @@ function careTodayHTML(){
     ? careTileHTML('sleep', `<span data-timer="${sleepRun.start}">${fmtTimer(Date.now()-sleepRun.start)}</span>`, `Asleep since ${fmtTime(sleepRun.start)}`,
         `<button type="button" class="btn" data-care-stop="sleep">Baby woke up</button>`)
     : careTileHTML('sleep', lastWake ? `Awake <span data-dur="${lastWake}">${fmtDur(Date.now()-lastWake)}</span>` : 'No sleep yet',
-        sleepLast ? escapeHtml(careTitle(sleepLast)) : 'Start when baby falls asleep',
+        sleepLast ? escapeHtml(careTitle(sleepLast)) : careCanAdd('sleep') ? 'Start when baby falls asleep' : '',
         `<button type="button" class="btn" data-care-start="sleep">Start sleep</button>`);
 
   const diaperTile = careTileHTML('diaper', diaperLast ? `<span data-ago="${diaperLast.start}">${fmtAgo(diaperLast.start)}</span>` : 'No diapers yet',
-    diaperLast ? escapeHtml(careTitle(diaperLast)) : 'One tap logs it for now',
+    diaperLast ? escapeHtml(careTitle(diaperLast)) : careCanAdd('diaper') ? 'One tap logs it for now' : '',
     `<button type="button" class="btn ghost" data-diaper="wet">Wet</button><button type="button" class="btn ghost" data-diaper="dirty">Dirty</button><button type="button" class="btn ghost" data-diaper="both">Both</button>`);
 
   const milestoneTile = careTileHTML('milestone', milestoneLast ? escapeHtml(careTitle(milestoneLast)) : 'None yet',
@@ -4584,7 +4681,7 @@ function careTodayHTML(){
     <h2>${escapeHtml(babyLabel())}</h2>
     <span class="care-age">${age}</span>
   </div>
-  ${state.info.birthDate ? '' : `
+  ${state.info.birthDate || state.member ? '' : `
   <div class="card">
     <h2 style="margin-bottom:6px;">When was baby born?</h2>
     <p class="care-sub" style="margin:0 0 12px;">This shows baby's age here. You can start tracking without it.</p>
@@ -4594,19 +4691,19 @@ function careTodayHTML(){
     </div>
     <div class="err" id="birth-err"></div>
   </div>`}
-  <div class="care-tiles">${feedTile}${sleepTile}${diaperTile}${milestoneTile}</div>
-  <div class="card">
+  <div class="care-tiles">${careCanSee('feed') ? feedTile : ''}${careCanSee('sleep') ? sleepTile : ''}${careCanSee('diaper') ? diaperTile : ''}${careCanSee('milestone') ? milestoneTile : ''}</div>
+  ${['feed','sleep','diaper'].some(careCanSee) ? `<div class="card">
     <h2 style="margin-bottom:14px;">Last 24 hours</h2>
     ${careStripHTML()}
-  </div>
+  </div>` : ''}
   <div class="card">
     <h2 style="margin-bottom:4px;">Recent</h2>
     ${recent.length ? recent.map(e => careRowHTML(e, true)).join('') : `<div class="empty">Everything logged by everyone in your household will show here.</div>`}
   </div>
-  <div class="home-grid-row home-grid-row-equal" style="max-width:none;">
+  ${state.member ? '' : `<div class="home-grid-row home-grid-row-equal" style="max-width:none;">
     ${notesHomeHTML()}
     ${journalHomeHTML()}
-  </div>
+  </div>`}
   ${careFormHTML()}`;
 }
 function careBannerSlotHTML(log = 'care'){ return `<div id="care-banner-slot" data-log="${log}">${careBannerHTML(log)}</div>`; }
@@ -4635,7 +4732,7 @@ function careStripHTML(){
     const p = pos(t.getTime());
     if(t.getHours() % 6 === 0 && p > 5 && p < 92) ticks += `<span style="left:${p}%">${t.toLocaleTimeString(undefined,{hour:'numeric'})}</span>`;
   }
-  return `${row('feed')}${row('sleep')}${row('diaper')}
+  return `${['feed','sleep','diaper'].filter(careCanSee).map(row).join('')}
     <div class="care-strip-row" style="margin:0;"><span></span><div class="care-strip-axis">${ticks}</div></div>`;
 }
 
@@ -4649,8 +4746,8 @@ function careRowHTML(e, withIcon){
       ${e.note ? `<div class="care-row-meta">${escapeHtml(e.note)}</div>` : ''}
     </div>
     <div class="row-menu">
-      <button type="button" class="row-menu-btn" data-id="${escapeHtml(e.id)}" aria-label="Edit or delete">▾</button>
-      ${state.openMenuId === e.id ? `
+      ${careCanEdit(e) ? `<button type="button" class="row-menu-btn" data-id="${escapeHtml(e.id)}" aria-label="Edit or delete">▾</button>` : ''}
+      ${state.openMenuId === e.id && careCanEdit(e) ? `
       <div class="row-menu-dropdown">
         <button type="button" data-care-edit="${escapeHtml(e.id)}">Edit</button>
         <button type="button" class="menu-delete" data-care-delete="${escapeHtml(e.id)}">Delete</button>
@@ -4863,7 +4960,7 @@ function careTrackerHTML(type){
   if(type === 'feed'){
     stats = stat(s.count, 'feeds today') + (s.ml ? stat(fmtMl(s.ml), 'by bottle today') : '') + (s.nurse ? stat(fmtDur(s.nurse * MIN_MS), 'nursing today') : '') + (last ? stat(`<span data-ago="${last.start}" style="font:inherit;color:inherit;">${fmtAgo(last.start)}</span>`, nextFeedText(last) || 'last feed') : '');
     const every = Number(state.careSettings.feedEveryHours) || 0;
-    extra = `
+    extra = state.member ? (every ? `<p class="care-sub">Feeding schedule: every ${every} hours</p>` : '') : `
     <label for="feed-every">Feeding schedule</label>
     <select id="feed-every">
       <option value="0">No set schedule</option>
@@ -4881,6 +4978,7 @@ function careTrackerHTML(type){
   else if(type === 'sleep') actions = `<button type="button" class="btn" data-care-start="sleep">Start sleep</button>`;
   else actions = '';
   if(!(run && type === 'feed')) actions += `<button type="button" class="btn ${actions?'ghost':''}" data-care-add="${type}">${CARE_TYPES[type].add}</button>`;
+  if(!careCanAdd(type)) actions = '';
 
   // Newest first, grouped by day. Older days load on request so a year of entries stays quick.
   const range = careRange(type), from = CARE_RANGES[range].from(today);
@@ -5221,6 +5319,615 @@ setInterval(() => {
   document.querySelectorAll('[data-dur]').forEach(el => { el.textContent = fmtDur(Date.now() - Number(el.dataset.dur)); });
 }, 1000);
 
+// ==================== Family sharing ====================
+// Lets parents add grandparents, sitters and so on, each seeing only the sections they're given.
+//
+// The household code opens everything under households/{code}, so family members never get it.
+// Instead they join with their own family code and read a separate copy, which the database rules
+// check section by section (the rules are in database.rules.json):
+//
+//   familyCodes/{joinCode}: { f: familyId, m: memberId }
+//   family/{familyId}/
+//     code                 the household code, readable by parents only. Knowing it is what makes a
+//                          phone a parent, recorded at parents/{uid}
+//     members/{memberId}   { name, rel, code: joinCode, createdAt, access: { feed:'add', notes:'view', … } }
+//     devices/{uid}        { m: memberId, code: joinCode }, written by a member's phone when it joins
+//     about/d              baby's age and name, and units, for every member (JSON text)
+//     pages/{section}      { v, d } a read-only copy of that section (JSON text)
+//     care/{type}/{id}     Baby side entries, which members with 'add' can also write
+//
+// households/{code} stays the parents' own copy, and nothing about how parents save to it changes.
+// Any parent phone with the app open keeps the two in step (see syncFamily), so a parent phone on
+// an older version keeps working and its entries are shared the next time a current one is open.
+const CARE_KEYS = Object.keys(CARE_TYPES);
+const FAMILY_SECTIONS = [
+  ...CARE_KEYS.map(key => ({ key, label: CARE_TYPES[key].label, group: 'Baby', add: true })),
+  { key: 'notes', label: 'Notes', group: 'Shared', note: 'Never includes notes marked private' },
+  { key: 'journal', label: 'Journal', group: 'Shared', note: 'Never includes entries marked private' },
+  { key: 'medical', label: 'Medical contacts', group: 'Shared' },
+  { key: 'due', label: 'Due date and week', group: 'Pregnancy' },
+  { key: 'checklist', label: 'Checklists', group: 'Pregnancy' },
+  { key: 'registry', label: 'Registry', group: 'Pregnancy' },
+  { key: 'names', label: 'Names', group: 'Pregnancy' },
+  { key: 'labor', label: 'Labor mode', group: 'Pregnancy' },
+];
+const PAGE_SECTIONS = FAMILY_SECTIONS.filter(s => !s.add);
+const FAMILY_ROLES = ['Grandparent', 'Aunt or uncle', 'Sitter or nanny', 'Friend', 'Other'];
+const FAMILY_START_ACCESS = { feed:'add', sleep:'add', diaper:'add', health:'view', milestone:'view' };
+const FAMILY_PAGE_VERSION = 1; // raise when the shape of a page changes, so an older phone won't write over a newer one
+const JOIN_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0, O, 1 or I
+
+function randomKey(n, letters = 'abcdefghijklmnopqrstuvwxyz234567'){
+  return [...crypto.getRandomValues(new Uint8Array(n))].map(b => letters[b % 32]).join('');
+}
+function cleanJoinCode(v){ return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function showJoinCode(c){ return `${c.slice(0, 4)}-${c.slice(4)}`; }
+function isDenied(e){ return /permission.?denied/i.test(`${e && e.code} ${e && e.message}`); }
+function listOf(x){ return Object.values(x || {}).filter(Boolean); }
+function hasAccess(level){ return level === 'view' || level === 'add'; }
+
+// Entries written by someone outside the household are rebuilt from known fields before use.
+function cleanSharedEntry(e, type, id){
+  const time = v => typeof v === 'number' && isFinite(v) ? v : undefined;
+  if(!e || time(e.start) === undefined) return null;
+  const pick = (v, options) => Object.prototype.hasOwnProperty.call(options, v) ? v : undefined;
+  const text = v => typeof v === 'string' ? v.slice(0, 2000) : undefined;
+  const kinds = { diaper: DIAPER_KINDS, health: HEALTH_KINDS, milestone: MILESTONES }[type];
+  const out = {
+    id, type, start: e.start, end: time(e.end), running: e.running === true || undefined,
+    method: pick(e.method, FEED_METHODS), amount: time(e.amount), unit: pick(e.unit, { oz:1, ml:1, F:1, C:1 }),
+    milk: pick(e.milk, MILKS), breast: pick(e.breast, BREASTS), food: text(e.food),
+    kind: kinds && pick(e.kind, kinds), value: time(e.value) !== undefined ? e.value : text(e.value), note: text(e.note),
+    by: text(e.by), updatedBy: text(e.updatedBy), m: text(e.m),
+    createdAt: time(e.createdAt), updatedAt: time(e.updatedAt), h: e.h === 1 ? 1 : undefined,
+  };
+  if(type === 'sleep' && !out.running && !out.end) return null;
+  Object.keys(out).forEach(k => { if(out[k] === undefined) delete out[k]; });
+  return out;
+}
+
+// ---- Parents: keeping the family copy in step ----
+let familyRef = null, familyConnecting = null, familyData = null, familyTimer = null, familyRetryAt = 0;
+function familyMembers(){
+  const all = (familyData && familyData.members) || {};
+  return Object.keys(all).filter(id => all[id] && all[id].name).map(id => ({ id, access: {}, ...all[id] }))
+    .sort((a,b) => (a.createdAt || 0) - (b.createdAt || 0));
+}
+function stopFamily(){
+  if(familyRef) familyRef.off();
+  clearTimeout(familyTimer);
+  familyRef = null; familyData = null; familyRetryAt = 0;
+  state.householdRaw = null; state.familyId = null; state.familyError = false;
+}
+// Registers this phone as a parent's, then listens. Runs on every parent phone once a family exists.
+// Setting a family up also brings its id in through the household listener, so both share one attempt.
+function connectFamily(fid){
+  if(state.familyId !== fid) familyConnecting = startFamilyConnection(fid);
+  return familyConnecting;
+}
+async function startFamilyConnection(fid){
+  const code = state.code;
+  state.familyId = fid; state.familyError = false;
+  const base = fbDb.ref(`family/${fid}`);
+  try{
+    const register = () => base.child(`parents/${firebase.auth().currentUser.uid}`).set(code);
+    // Refused the first time only when the family is brand new, or its setup was cut short.
+    await register().catch(async () => { await base.child('code').set(code); await register(); });
+  }catch(e){
+    console.error('Family sharing unavailable', e);
+    if(state.code === code){ state.familyId = null; state.familyError = true; familyRetryAt = Date.now() + 60000; }
+    throw e;
+  }
+  if(state.code !== code || state.familyId !== fid) return; // left the household meanwhile
+  familyRef = base;
+  await new Promise(done => base.on('value', snap => {
+    familyData = snap.val() || {};
+    done();
+    queueFamilySync();
+    if(state.tab === 'profile' && state.profileTab === 'family') safeRerenderFromRemote();
+  }, e => { console.error(e); state.familyError = true; done(); }));
+}
+function onHouseholdData(val){
+  state.householdRaw = val;
+  const fid = val.family && val.family.id;
+  if(fid && state.familyId !== fid && Date.now() > familyRetryAt) connectFamily(fid).catch(() => {});
+  queueFamilySync();
+}
+function queueFamilySync(){
+  clearTimeout(familyTimer);
+  familyTimer = setTimeout(syncFamily, Math.max(250, familyRetryAt - Date.now()));
+}
+// Compares the two copies and writes only what differs. Every parent phone may run this at the
+// same time, so each step gives the same answer whichever phone does it, or however often.
+function syncFamily(){
+  const home = state.householdRaw, fam = familyData;
+  if(!home || !fam || !familyRef || state.member || Date.now() < familyRetryAt) return;
+  const F = `family/${state.familyId}`, H = `households/${state.code}/care/log`;
+  const members = familyMembers(), changes = {};
+  const shared = key => members.some(m => hasAccess(m.access[key]));
+  const names = {}; members.forEach(m => { names[m.id] = m.name; });
+  const homeLog = (home.care && home.care.log) || {};
+
+  CARE_KEYS.forEach(type => {
+    const theirs = (fam.care && fam.care[type]) || {}, open = shared(type);
+    Object.keys(theirs).forEach(id => {
+      const t = theirs[id] || {}, ours = homeLog[id], path = `${F}/care/${type}/${id}`;
+      if(ours && ours.type !== type){ changes[path] = null; return; } // an id reused for something else
+      if(ours && (t.updatedAt || 0) <= (ours.updatedAt || 0)) return; // handled below
+      if(t.deleted){ if(ours) changes[`${H}/${id}`] = null; changes[path] = null; return; }
+      if(!ours && t.h){ changes[path] = null; return; }               // it was here before, so a parent deleted it
+      const entry = cleanSharedEntry(t, type, id);
+      if(!entry){ changes[path] = null; return; }
+      delete entry.h;
+      if(names[entry.m] && !ours) entry.by = names[entry.m];
+      changes[`${H}/${id}`] = entry;
+      if(open) changes[`${path}/h`] = 1; // marks it as copied; only this field, in case it's being edited right now
+    });
+    if(!open){
+      // Nobody has this section any more. Anything new above is copied home in the same write.
+      Object.keys(theirs).forEach(id => { delete changes[`${F}/care/${type}/${id}`]; });
+      if(Object.keys(theirs).length) changes[`${F}/care/${type}`] = null;
+      return;
+    }
+    Object.keys(homeLog).forEach(id => {
+      const ours = homeLog[id], t = theirs[id];
+      if(!ours || ours.type !== type || !ours.start) return;
+      if(!t || (ours.updatedAt || 0) > (t.updatedAt || 0)) changes[`${F}/care/${type}/${id}`] = { ...ours, h: 1 };
+    });
+  });
+
+  PAGE_SECTIONS.forEach(s => {
+    const now = fam.pages && fam.pages[s.key];
+    if(!shared(s.key)){ if(now) changes[`${F}/pages/${s.key}`] = null; return; }
+    const d = JSON.stringify(familyPage(s.key, home));
+    if(!now || now.v < FAMILY_PAGE_VERSION || (now.v === FAMILY_PAGE_VERSION && now.d !== d)) changes[`${F}/pages/${s.key}`] = { v: FAMILY_PAGE_VERSION, d };
+  });
+  const about = JSON.stringify(familyAbout(home)), was = fam.about;
+  if(members.length && (!was || was.v < FAMILY_PAGE_VERSION || (was.v === FAMILY_PAGE_VERSION && was.d !== about))) changes[`${F}/about`] = { v: FAMILY_PAGE_VERSION, d: about };
+
+  if(!Object.keys(changes).length) return;
+  fbDb.ref().update(changes).catch(e => {
+    // A refused write is undone locally, which lands back here, so wait before trying again.
+    console.error('Family sync failed', e);
+    familyRetryAt = Date.now() + 60000;
+    queueFamilySync();
+  });
+}
+
+// What every member can see. Baby's first name may still be a secret before the birth, so until a
+// birth date is entered it's left out.
+function familyAbout(home){
+  const i = home.info || {}, c = (home.care && home.care.settings) || {};
+  const first = (i.babyFirstName || '').trim(), last = (i.babyLastName || '').trim();
+  return { baby: i.birthDate && first ? first : last ? `Baby ${last}` : '', birthDate: i.birthDate || null,
+    care: { unit: c.unit || null, tempUnit: c.tempUnit || null, feedEveryHours: c.feedEveryHours || null } };
+}
+// Built from the raw household data, field by field, so every parent phone produces the same text.
+function familyPage(key, home){
+  const s = v => v == null ? '' : String(v);
+  if(key === 'due') return { dueDate: (home.info && home.info.dueDate) || null };
+  if(key === 'checklist') return listOf(home.checklists).map(c => ({ name: s(c.name), tasks: listOf(c.tasks).map(t => ({ text: s(t.text), week: t.week == null ? null : t.week, done: !!t.done, who: s(t.assignee) })) }));
+  if(key === 'registry') return listOf(home.registry).map(r => ({ text: s(r.text), cat: s(r.cat), source: s(r.source), notes: s(r.notes), done: !!r.done }));
+  if(key === 'medical') return MEDICAL_CARDS.map(card => { const m = (home.medical || {})[card.key] || {}; return [card.key, card.fields.map(f => s(m[f.key]))]; });
+  if(key === 'labor') return listOf(home.labor && home.labor.log).filter(e => e.start).sort((a,b) => a.start - b.start || (s(a.id) < s(b.id) ? -1 : 1))
+    .map(e => ({ id: s(e.id), type: s(e.type), start: e.start, end: e.end, running: e.running, kind: e.kind, value: e.value, strength: e.strength, outcome: e.outcome, born: e.born, note: e.note, by: e.by }));
+  // Only what is marked shared. Anything private, or without a mark, stays out.
+  const open = e => e.visibility === 'public';
+  const post = e => ({ text: s(e.text), by: s(e.authorName), at: s(e.createdAt) });
+  if(key === 'journal') return listOf(home.journal).filter(open).map(post);
+  if(key === 'notes') return listOf(home.noteThemes).map(t => ({ name: s(t.name), notes: listOf(t.notes).filter(open).map(post) })).filter(t => t.notes.length);
+  // Names: each parent's favorites, in their order. Maybes and skipped names aren't shared.
+  return NAME_GENDERS.map(gender => {
+    const names = listOf(home.names).filter(n => n.gender === gender);
+    const ranks = (home.rankings || {})[gender] || {}, moved = (home.nameListOverrides || {})[gender] || {};
+    const people = [...new Set([...names.map(n => n.addedBy), ...Object.keys(ranks)].filter(Boolean))].sort();
+    return { gender, people: people.map(who => {
+      const favorites = names.filter(n => ((moved[who] || {})[n.id] || n.list || 'favorite') === 'favorite');
+      const order = listOf(ranks[who]), at = n => { const i = order.indexOf(n.id); return i < 0 ? order.length : i; };
+      return { who, names: favorites.sort((a,b) => at(a) - at(b)).map(n => s(n.name)) };
+    }).filter(p => p.names.length) };
+  });
+}
+
+// ---- Parents: adding and changing people ----
+async function ensureFamily(){
+  if(familyRef && familyData) return;
+  familyRetryAt = 0;
+  // A transaction, so two parents setting this up at the same moment end up with one family.
+  const result = await householdRef('family/id').transaction(now => now || randomKey(20));
+  await connectFamily(result.snapshot.val());
+  if(!familyRef) throw new Error('family not available');
+}
+async function saveFamilyMember(d){
+  await ensureFamily();
+  const F = `family/${state.familyId}`, access = {};
+  FAMILY_SECTIONS.forEach(s => { if(hasAccess(d.access[s.key])) access[s.key] = s.add ? d.access[s.key] : 'view'; });
+  if(d.id){
+    await fbDb.ref().update({ [`${F}/members/${d.id}/name`]: d.name, [`${F}/members/${d.id}/rel`]: d.rel, [`${F}/members/${d.id}/access`]: access });
+    return d.id;
+  }
+  const id = randomKey(12), code = randomKey(8, JOIN_LETTERS);
+  await fbDb.ref().update({
+    [`${F}/members/${id}`]: { name: d.name, rel: d.rel, access, code, createdAt: Date.now() },
+    [`familyCodes/${code}`]: { f: state.familyId, m: id },
+  });
+  return id;
+}
+function memberDevices(id){
+  const all = (familyData && familyData.devices) || {};
+  return Object.keys(all).filter(uid => all[uid] && all[uid].m === id);
+}
+// Both of these sign out every phone the person has joined on.
+function removeFamilyMember(m){
+  const F = `family/${state.familyId}`, changes = { [`${F}/members/${m.id}`]: null, [`familyCodes/${m.code}`]: null };
+  memberDevices(m.id).forEach(uid => { changes[`${F}/devices/${uid}`] = null; });
+  return fbDb.ref().update(changes);
+}
+function renewFamilyCode(m){
+  const F = `family/${state.familyId}`, code = randomKey(8, JOIN_LETTERS);
+  const changes = { [`${F}/members/${m.id}/code`]: code, [`familyCodes/${m.code}`]: null, [`familyCodes/${code}`]: { f: state.familyId, m: m.id } };
+  memberDevices(m.id).forEach(uid => { changes[`${F}/devices/${uid}`] = null; });
+  return fbDb.ref().update(changes);
+}
+function inviteLink(m){ return `${location.origin}${location.pathname}#join=${m.code}`; }
+function accessSummary(access){
+  const list = level => FAMILY_SECTIONS.filter(s => access[s.key] === level).map(s => s.label.toLowerCase()).join(', ');
+  const add = list('add'), view = list('view');
+  return [add && `Can view and add: ${add}`, view && `Can view: ${view}`].filter(Boolean).join('<br>') || 'Nothing shared yet';
+}
+function familyHTML(){
+  const members = familyMembers(), f = state.familyForm;
+  return `
+  ${state.familyError ? `<div class="care-banner"><span>Family sharing couldn't connect. Everything else in ${BRAND} still works.</span><button type="button" class="btn small" id="family-retry">Try again</button></div>` : ''}
+  <div class="card">
+    <div class="med-head">
+      <div><h2>Family</h2><p class="care-sub">Add grandparents, sitters or friends, and choose what each one can see. They can't see anything you haven't turned on for them.</p></div>
+    </div>
+    ${members.map(m => `
+    <div class="fam-row" data-member="${m.id}">
+      <div class="fam-name"><b>${escapeHtml(m.name)}</b> <span class="side-pill">${escapeHtml(m.rel || 'Family')}</span></div>
+      <div class="care-sub">${accessSummary(m.access)}</div>
+      <div class="care-sub">${memberDevices(m.id).length ? 'Joined' : "Hasn't joined yet"}</div>
+      <div class="care-actions">
+        <button type="button" class="btn ghost" data-family-invite="${m.id}">${memberDevices(m.id).length ? 'Family code' : 'Invite'}</button>
+        <button type="button" class="btn ghost" data-family-edit="${m.id}">Edit access</button>
+      </div>
+    </div>`).join('')}
+    <button type="button" class="btn" id="family-add" style="margin-top:18px;min-height:44px;">Add someone</button>
+  </div>
+  <div class="card">
+    <h2>You and your partner</h2>
+    <p class="care-sub" style="margin-top:6px;">You both join with your household code and see everything. Don't give that code to family: it opens the whole app, and only parents should have it.</p>
+  </div>
+  ${f ? (f.invite ? familyInviteHTML(members.find(m => m.id === f.invite)) : familyFormHTML(f)) : ''}`;
+}
+function familyModalHTML(title, body){
+  return `
+  <div class="modal-overlay" id="family-overlay">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-label="${title}">
+      <div class="modal-header"><h2 style="margin:0;">${title}</h2><button type="button" class="modal-close-btn" id="family-close" title="Close">✕</button></div>
+      <div class="modal-body">${body}<div class="err" id="family-err" role="alert"></div></div>
+    </div>
+  </div>`;
+}
+function familyFormHTML(f){
+  const d = f.draft;
+  let group = '';
+  return familyModalHTML(d.id ? `Edit ${escapeHtml(d.name)}` : 'Add someone', `
+    <label for="family-name">Name</label>
+    <input type="text" id="family-name" maxlength="60" value="${escapeHtml(d.name)}" placeholder="e.g. Grandma Sue" autocomplete="off" />
+    <label for="family-rel">Who they are</label>
+    <select id="family-rel">${FAMILY_ROLES.map(r => `<option ${r === d.rel ? 'selected' : ''}>${r}</option>`).join('')}</select>
+    ${FAMILY_SECTIONS.map(s => {
+      const head = s.group !== group ? `<div class="fam-group">${s.group}</div>` : ''; group = s.group;
+      const levels = { none:'No access', view:'View', ...(s.add ? { add:'View and add' } : {}) }, now = d.access[s.key] || 'none';
+      return `${head}<div class="fam-access"><label for="fam-${s.key}">${s.label}${s.note ? `<small>${s.note}</small>` : ''}</label>
+        <select id="fam-${s.key}" data-family-access="${s.key}">${Object.keys(levels).map(l => `<option value="${l}" ${l === now ? 'selected' : ''}>${levels[l]}</option>`).join('')}</select></div>`;
+    }).join('')}
+    <p class="care-sub" style="margin-top:14px;">Everyone you add can see baby's birth date. Baby's first name shows to them once a birth date is entered.</p>
+    <div class="care-form-actions">
+      <button type="button" class="btn ghost" id="family-cancel">Cancel</button>
+      <button type="button" class="btn" id="family-save">Save</button>
+    </div>
+    ${d.id ? `<button type="button" class="labor-link danger" id="family-remove">Remove ${escapeHtml(d.name)}</button>` : ''}`);
+}
+function familyInviteHTML(m){
+  if(!m) return '';
+  return familyModalHTML(`Invite ${escapeHtml(m.name)}`, `
+    <p class="care-sub">Send ${escapeHtml(m.name)} this link, or have them open ${BRAND}, tap "I have a family code" and type:</p>
+    <div class="fam-code">${showJoinCode(m.code)}</div>
+    <div class="care-form-actions">
+      <button type="button" class="btn ghost" id="family-copy">Copy link</button>
+      ${navigator.share ? `<button type="button" class="btn" id="family-share">Send link</button>` : ''}
+    </div>
+    <p class="care-sub" style="margin-top:14px;">It works on more than one of their devices. Anyone with it can see what ${escapeHtml(m.name)} can see, so send it only to them.</p>
+    <button type="button" class="labor-link" id="family-renew">Get a new code and sign out their devices</button>`);
+}
+function openFamilyForm(m){
+  state.familyForm = { draft: m ? { id: m.id, name: m.name, rel: m.rel, access: { ...m.access } } : { name:'', rel: FAMILY_ROLES[0], access: { ...FAMILY_START_ACCESS } } };
+  render();
+}
+function bindFamilyEvents(){
+  const on = (id, fn) => { const el = document.getElementById(id); if(el) el.onclick = fn; };
+  const find = id => familyMembers().find(m => m.id === id);
+  on('family-retry', async () => { familyRetryAt = 0; await ensureFamily().catch(() => {}); render(); });
+  on('family-add', () => openFamilyForm());
+  root.querySelectorAll('[data-family-edit]').forEach(b => { b.onclick = () => { const m = find(b.dataset.familyEdit); if(m) openFamilyForm(m); }; });
+  root.querySelectorAll('[data-family-invite]').forEach(b => { b.onclick = () => { state.familyForm = { invite: b.dataset.familyInvite }; render(); }; });
+  const f = state.familyForm, overlay = document.getElementById('family-overlay');
+  if(!f || !overlay) return;
+  const close = () => { state.familyForm = null; render(); };
+  on('family-close', close); on('family-cancel', close);
+  overlay.onclick = e => { if(e.target === overlay) close(); };
+  const fail = msg => { const el = document.getElementById('family-err'); if(el) el.textContent = msg; };
+  const work = async (button, fn) => {
+    button.disabled = true; fail('');
+    try{ await fn(); return true; }
+    catch(e){ console.error(e); button.disabled = false; fail("That couldn't be saved. Check your connection and try again."); return false; }
+  };
+  if(f.invite){
+    const m = find(f.invite);
+    if(!m) return close();
+    on('family-copy', async e => {
+      const button = e.currentTarget;
+      try{ await navigator.clipboard.writeText(inviteLink(m)); button.textContent = 'Copied'; }
+      catch(err){ fail(`Couldn't copy. The link is ${inviteLink(m)}`); }
+    });
+    on('family-share', () => navigator.share({ title: BRAND, text: `Join us on ${BRAND}. Your family code is ${showJoinCode(m.code)}.`, url: inviteLink(m) }).catch(() => {}));
+    on('family-renew', async e => {
+      if(!confirm(`Get a new code for ${m.name}? Their current code stops working and they'll need the new one on each device.`)) return;
+      if(await work(e.currentTarget, () => renewFamilyCode(m))) render();
+    });
+    return;
+  }
+  const d = f.draft;
+  document.getElementById('family-name').oninput = e => { d.name = e.target.value; };
+  document.getElementById('family-rel').onchange = e => { d.rel = e.target.value; };
+  overlay.querySelectorAll('[data-family-access]').forEach(sel => { sel.onchange = () => { d.access[sel.dataset.familyAccess] = sel.value; }; });
+  on('family-save', async e => {
+    d.name = d.name.trim();
+    if(!d.name) return fail('Enter a name.');
+    const isNew = !d.id;
+    let id;
+    if(!await work(e.currentTarget, async () => { id = await saveFamilyMember(d); })) return;
+    if(state.familyForm !== f) return; // closed while saving
+    state.familyForm = isNew ? { invite: id } : null;
+    render();
+  });
+  on('family-remove', async e => {
+    if(!confirm(`Remove ${d.name}? They lose access right away. What they logged stays.`)) return;
+    if(await work(e.currentTarget, () => removeFamilyMember(find(d.id)))) close();
+  });
+}
+
+// ---- Family members: joining ----
+let memberSubs = {}, memberStop = null;
+// Returns the { fid, mid, code } a family code leads to, or null if there's no such code.
+async function findJoinCode(raw){
+  const code = cleanJoinCode(raw);
+  if(code.length !== 8 || !fbDb) return null;
+  await fbAuthReady;
+  const v = (await fbDb.ref(`familyCodes/${code}`).once('value')).val();
+  return v ? { fid: v.f, mid: v.m, code } : null;
+}
+async function joinFamily(found){
+  leaveHousehold();
+  personalSet('member', found);
+  history.replaceState(null, '', location.pathname + location.search);
+  state.joining = null; state.loading = true; render();
+  await loadMember(found);
+  state.loading = false; render();
+}
+function renderJoin(){
+  const j = state.joining, name = personalGet('display-name');
+  root.innerHTML = `
+  <div class="setup-wrap">
+    <div class="setup-card">
+      <div class="brand-icon" style="margin-bottom:10px;">${cribIcon(34)}</div>
+      <span class="eyebrow">${BRAND}</span>
+      <h1>Join your family</h1>
+      <p class="sub">${name && personalGet('household-code') ? `This device is set up as ${escapeHtml(name)}, with your household code. Joining with a family code replaces that on this device.` : 'Enter the family code that baby\'s parents sent you.'}</p>
+      <label for="in-family-code">Family code</label>
+      <input type="text" id="in-family-code" placeholder="e.g. ABCD-2345" autocapitalize="characters" autocomplete="off" value="${escapeHtml(j.code || '')}" />
+      <button class="btn block" id="btn-family-join">Join</button>
+      <button class="btn ghost block" id="btn-family-cancel" style="margin-top:10px;">Cancel</button>
+      <div class="err" id="setup-err" role="alert">${escapeHtml(j.error || '')}</div>
+    </div>
+  </div>`;
+  const input = document.getElementById('in-family-code'), err = document.getElementById('setup-err');
+  input.oninput = () => { j.code = input.value; };
+  document.getElementById('btn-family-cancel').onclick = async () => {
+    history.replaceState(null, '', location.pathname + location.search);
+    state.joining = null;
+    await startApp();
+  };
+  document.getElementById('btn-family-join').onclick = async e => {
+    const button = e.currentTarget;
+    button.disabled = true; err.textContent = '';
+    try{
+      const found = await findJoinCode(input.value);
+      if(found) return joinFamily(found);
+      err.textContent = "That code didn't work. Check it, or ask baby's parents for a new one.";
+    }catch(ex){ console.error(ex); err.textContent = "Couldn't connect. Check your connection and try again."; }
+    button.disabled = false;
+  };
+}
+
+// ---- Family members: loading ----
+// state.member is set for the whole visit, and is what makes the rest of the app a member's app.
+async function loadMember(saved){
+  await fbAuthReady;
+  state.code = `family-${saved.fid}`; // names this device's offline queue; never a household code
+  state.name = saved.name || 'Family';
+  state.member = { ...saved, access: {} };
+  state.memberGone = false; state.memberPages = {}; state.memberCare = {}; state.memberAbout = {};
+  state.side = 'post'; state.tab = 'overview'; state.settingsTab = 'account';
+  const base = fbDb.ref(`family/${saved.fid}`), me = base.child(`members/${saved.mid}`);
+  const gone = () => {
+    stopMember(true);
+    setCareLogFromMember();
+    state.memberGone = true;
+    state.careForm = null;
+    render();
+  };
+  try{
+    // Written every time: the sign-in this device is known by is lost if its storage is cleared.
+    await base.child(`devices/${firebase.auth().currentUser.uid}`).set({ m: saved.mid, code: saved.code });
+  }catch(e){
+    console.error(e);
+    if(isDenied(e)) gone(); else state.loadError = true;
+    return;
+  }
+  await new Promise(done => {
+    const onMe = async snap => {
+      const v = snap.val();
+      if(!v){ gone(); return done(); }
+      state.name = v.name; state.member.access = v.access || {}; state.member.rel = v.rel;
+      personalSet('member', { ...saved, name: v.name });
+      // Entries still waiting for a section that's no longer theirs could never be sent.
+      const waiting = carePending();
+      Object.keys(waiting).forEach(id => { if(!waiting[id] || !careCanAdd(waiting[id].type)) setCarePending(id, undefined, 'care'); });
+      await syncMemberSubs(base);
+      done();
+      if(!state.loading) safeRerenderFromRemote();
+    };
+    me.on('value', onMe, () => { gone(); done(); });
+    memberStop = () => me.off();
+  });
+  if(!state.memberGone) flushCarePending();
+  watchConnection();
+}
+function stopMember(keep){
+  if(memberStop) memberStop();
+  memberStop = null;
+  Object.values(memberSubs).forEach(s => s.ref.off());
+  memberSubs = {};
+  state.memberPages = {}; state.memberCare = {}; state.memberAbout = {};
+  if(!keep) state.member = null;
+}
+// Listens to exactly the sections this person has, following changes the parents make.
+function syncMemberSubs(base){
+  const access = state.member.access;
+  const wanted = { about: v => { state.memberAbout = v || {}; } };
+  FAMILY_SECTIONS.forEach(s => {
+    if(!hasAccess(access[s.key])) return;
+    if(s.add) wanted[`care/${s.key}`] = v => { state.memberCare[s.key] = v || {}; };
+    else wanted[`pages/${s.key}`] = v => { state.memberPages[s.key] = v; };
+  });
+  Object.keys(memberSubs).forEach(path => {
+    if(wanted[path]) return;
+    memberSubs[path].ref.off(); delete memberSubs[path];
+  });
+  // Checked by section rather than by listener, because the database ends the listener itself.
+  [state.memberCare, state.memberPages].forEach(kept => Object.keys(kept).forEach(key => { if(!hasAccess(access[key])) delete kept[key]; }));
+  const first = Object.keys(wanted).filter(path => !memberSubs[path]).map(path => new Promise(done => {
+    const ref = base.child(path);
+    memberSubs[path] = { ref };
+    ref.on('value', snap => {
+      let v = snap.val();
+      if(!path.startsWith('care/')){ try{ v = v && JSON.parse(v.d); }catch(e){ v = null; } }
+      wanted[path](v);
+      setCareLogFromMember();
+      done();
+      if(!state.loading) safeRerenderFromRemote();
+    }, e => { console.error(path, e); if(memberSubs[path] && memberSubs[path].ref === ref) delete memberSubs[path]; done(); });
+  }));
+  setCareLogFromMember();
+  return Promise.all(first);
+}
+// The rest of the Baby side reads state.careLog, careSettings and info, so fill those in.
+function setCareLogFromMember(){
+  const log = {}, about = state.memberAbout || {};
+  Object.keys(state.memberCare || {}).forEach(type => {
+    Object.keys(state.memberCare[type]).forEach(id => {
+      const raw = state.memberCare[type][id], e = raw && raw.deleted ? raw : cleanSharedEntry(raw, type, id);
+      if(e) log[id] = e;
+    });
+  });
+  const all = withPending(log, 'care');
+  Object.keys(all).forEach(id => { if(all[id].deleted) delete all[id]; });
+  state.careLog = all;
+  state.careSettings = about.care || {};
+  state.info = { birthDate: about.birthDate || null, babyFirstName: about.baby || '' };
+}
+
+// ---- Family members: what they see ----
+function careCanSee(type){ return !state.member || hasAccess(state.member.access[type]); }
+function careCanAdd(type){ return !state.member || state.member.access[type] === 'add'; }
+// Members can change what they logged themselves. Parents can change anything.
+function careCanEdit(e){ return !state.member || (careCanAdd(e.type) && e.m === state.member.mid); }
+function memberTabs(){
+  const access = state.member.access, care = CARE_KEYS.filter(k => hasAccess(access[k]));
+  const tabs = PAGE_SECTIONS.filter(s => hasAccess(access[s.key])).map(s => ({ tab: `shared-${s.key}`, label: s.label }));
+  const all = [...(care.length ? [{ tab:'overview', label:'Today' }] : []), ...care.map(k => ({ tab: k, label: CARE_TYPES[k].label })), ...tabs];
+  return all.length ? all : [{ tab:'overview', label:'Home' }];
+}
+function memberContentHTML(){
+  if(state.tab === 'settings') return settingsHTML();
+  if(state.tab === 'overview') return CARE_KEYS.some(careCanSee) ? careTodayHTML() : `<div class="card"><div class="empty">Nothing is shared with you yet. Baby's parents can choose what you see.</div></div>`;
+  if(CARE_TYPES[state.tab]) return careTrackerHTML(state.tab);
+  const key = state.tab.replace('shared-', ''), section = PAGE_SECTIONS.find(s => s.key === key), page = state.memberPages[key];
+  const card = (title, body) => `<div class="card"><h2 style="margin-bottom:10px;">${escapeHtml(title)}</h2>${body}</div>`;
+  const empty = text => `<div class="empty">${text}</div>`;
+  if(!page) return card(section.label, empty('Nothing here yet. It shows up after baby\'s parents next open the app.'));
+  const row = (title, meta, done) => `<div class="care-row"><div class="care-row-main"><div class="care-row-title">${escapeHtml(title)}</div>${meta ? `<div class="care-row-meta">${escapeHtml(meta)}</div>` : ''}</div>${done ? `<span class="side-pill">${done}</span>` : ''}</div>`;
+  const posts = list => [...list].sort((a,b) => new Date(b.at) - new Date(a.at)).map(p => `
+    <div class="journal-entry"><div class="journal-entry-meta"><span class="journal-author">${escapeHtml(p.by)}</span><span class="journal-date">${new Date(p.at).toLocaleDateString(undefined, { month:'short', day:'numeric', year:'numeric' })}</span></div>
+    <div class="journal-entry-text">${sanitizeJournalHTML(renderJournalText(p.text))}</div></div>`).join('');
+  if(key === 'due'){
+    if(!page.dueDate) return card(section.label, empty('No due date entered yet.'));
+    const w = weeksFromDueDate(page.dueDate), facts = WEEK_HIGHLIGHTS[w.week] || [];
+    return card(`Week ${w.week}`, `<p class="care-sub">Due ${w.due.toLocaleDateString(undefined, { month:'long', day:'numeric', year:'numeric' })}, ${w.daysLeft} day${w.daysLeft === 1 ? '' : 's'} to go. Baby is about the size of: ${escapeHtml(FRUITS[w.week] || 'small pumpkin')}.</p>
+      ${facts.length ? `<div class="fam-group">This week, baby is...</div><ul class="fam-list">${facts.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>` : ''}`);
+  }
+  if(key === 'checklist') return page.map(c => card(c.name, [...c.tasks].sort((a,b) => a.done - b.done || (a.week || 0) - (b.week || 0)).map(t => row(t.text, [t.week != null ? `Week ${t.week}` : '', t.who].filter(Boolean).join(' · '), t.done ? 'Done' : '')).join('') || empty('No items yet.'))).join('') || card(section.label, empty('No checklists yet.'));
+  if(key === 'registry'){
+    const cats = [...new Set(page.map(r => r.cat))].sort((a,b) => a.localeCompare(b));
+    return cats.map(cat => card(cat || 'Other', page.filter(r => r.cat === cat).sort((a,b) => a.done - b.done).map(r => row(r.text, [r.notes, r.source].filter(Boolean).join(' · '), r.done ? 'Got it' : '')).join(''))).join('') || card(section.label, empty('Nothing on the registry yet.'));
+  }
+  if(key === 'names') return page.map(g => g.people.map(p => card(`${p.who}'s ${g.gender.toLowerCase()} names`, `<ol class="fam-list">${p.names.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ol>`)).join('')).join('') || card(section.label, empty('No favorites yet.'));
+  if(key === 'journal') return card(section.label, posts(page) || empty('No shared entries yet.'));
+  if(key === 'notes') return page.map(t => card(t.name, posts(t.notes))).join('') || card(section.label, empty('No shared notes yet.'));
+  if(key === 'medical'){
+    return page.map(([id, values]) => {
+      const c = MEDICAL_CARDS.find(x => x.key === id);
+      if(!c) return '';
+      return card(c.title, c.fields.map((f,i) => !values[i] ? '' : f.key === 'name' ? `<div class="med-name">${escapeHtml(values[i])}</div>` : medicalLineHTML(f, values[i])).join('') || empty('Not added yet.'));
+    }).join('');
+  }
+  // Labor: the overview and what was logged, with nothing to press.
+  state.laborLog = {}; page.forEach(e => { state.laborLog[e.id] = e; });
+  const rec = shownLabor();
+  if(!rec) return card(section.label, empty('Nothing recorded yet.'));
+  const status = !rec.end ? 'In progress' : { born:'Baby is here', done:'Done tracking' }[rec.end.outcome] || 'Contractions stopped';
+  return `<div class="labor-overview">${laborOverviewHTML(rec)}</div>${card(`${status}, ${fmtDayInText(rec.end ? rec.end.start : rec.entries[0].start)}`, [...rec.entries].reverse().slice(0, LABOR_ROWS).map(e => laborRowHTML(e)).join(''))}`;
+}
+function memberAccountHTML(){
+  return `
+  <div class="card">
+    <label>Joined as</label>
+    <div class="med-name" style="margin-top:0;">${escapeHtml(state.name)}</div>
+    <p class="care-sub">${accessSummary(state.member.access)}</p>
+    <label>Your family code</label>
+    <div class="household-code-display">${showJoinCode(state.member.code)}</div>
+    <p class="care-sub" style="margin-top:8px;">Use it to join on another device, or if ${BRAND} asks again after you add it to your home screen.</p>
+    <button type="button" class="btn ghost small" id="switch-btn" style="margin-top:14px;">Leave on this device</button>
+  </div>`;
+}
+function renderMemberGone(){
+  root.innerHTML = `
+  <div class="setup-wrap">
+    <div class="setup-card">
+      <div class="brand-icon" style="margin-bottom:10px;">${cribIcon(34)}</div>
+      <span class="eyebrow">${BRAND}</span>
+      <h1>Your access has ended</h1>
+      <p class="sub">Your family code was changed or removed. If you still need access, ask baby's parents for a new code.</p>
+      <button class="btn block" id="member-new-code">Enter a new code</button>
+    </div>
+  </div>`;
+  document.getElementById('member-new-code').onclick = () => { leaveHousehold(); state.joining = {}; render(); };
+}
+
 // ==================== Labor mode ====================
 // A full-screen page for timing contractions, opened from Home late in pregnancy or from Settings
 // at any time. Both phones see the same labor live, and either one can stop what the other started.
@@ -5362,6 +6069,7 @@ function laborHomeHTML(){
     </div>`;
 }
 function laborLiveHTML(){
+  if(state.member) return '';
   const rec = activeLabor();
   if(!rec) return '';
   const run = runningContraction(rec), last = rec.contractions[rec.contractions.length - 1];
@@ -5442,8 +6150,8 @@ function laborRowHTML(e, apart){
       ${e.note ? `<div class="care-row-meta">${escapeHtml(e.note)}</div>` : ''}
     </div>
     <div class="row-menu">
-      <button type="button" class="row-menu-btn" data-id="${escapeHtml(e.id)}" aria-label="Edit or delete">▾</button>
-      ${state.openMenuId === e.id ? `
+      ${state.member ? '' : `<button type="button" class="row-menu-btn" data-id="${escapeHtml(e.id)}" aria-label="Edit or delete">▾</button>`}
+      ${state.openMenuId === e.id && !state.member ? `
       <div class="row-menu-dropdown">
         <button type="button" data-labor-edit="${escapeHtml(e.id)}">Edit</button>
         <button type="button" class="menu-delete" data-labor-delete="${escapeHtml(e.id)}">Delete</button>
@@ -6456,13 +7164,7 @@ function bindTabEvents(){
   const switchBtn = document.getElementById('switch-btn');
   if(switchBtn){
     switchBtn.onclick = async () => {
-      if(fbDb && state.code){ try{ fbDb.ref(`households/${state.code}`).off(); }catch(e){} }
-      personalSet('display-name', '');
-      personalSet('household-code', '');
-      state.name = null; state.code = null; state.liveAttached = false;
-      state.careLog = {}; state.careSettings = {};
-      state.laborLog = {}; state.laborPast = null; state.laborForm = null;
-      state.medical = {}; state.medicalForm = null;
+      leaveHousehold();
       render();
     };
   }
@@ -7175,15 +7877,20 @@ document.addEventListener('click', (e) => {
   }
 });
 
-(async function init(){
+async function startApp(){
+  state.loading = true;
   render();
   await loadPersonal();
-  if(state.name && state.code){
-    await loadHousehold();
-  }
+  const invite = /^#join=([\w-]+)/.exec(location.hash), member = personalGet('member');
+  if(invite && !(member && member.code === cleanJoinCode(invite[1]))) state.joining = { code: invite[1] };
+  else if(member) await loadMember(member);
+  else if(state.name && state.code) await loadHousehold();
   state.loading = false;
   render();
-})();
+}
+// Tapping an invite while the app is already open in this tab only changes the end of its address.
+window.addEventListener('hashchange', () => { if(/^#join=/.test(location.hash)) location.reload(); });
+startApp();
 </script>
 </body>
 </html>
