@@ -5044,8 +5044,8 @@ const LABOR_EVENTS = {
   push:    { label:'Started pushing' },
   other:   { label:'Something else',  field:'What happened', placeholder:'e.g. Got in the bath' },
 };
-const LABOR_BUTTON = { auto:'From week 36', always:'Always', off:'Never' };
-const LATE_PREGNANCY_DAYS = 28;       // 36 weeks is 28 days before the due date
+const LABOR_BUTTON = { auto:'Starting in a week you pick', always:'Always', off:'Never' };
+const LABOR_WEEK = 36, LABOR_WEEK_MIN = 20, LABOR_WEEK_MAX = 40; // the default week, and the choices
 const FULL_37_WEEKS_DAYS = 21;
 const LABOR_LONG_GAP = HOUR_MS;       // longer gaps break the graph's line instead of flattening it
 const LABOR_ROWS = 40;
@@ -5119,7 +5119,12 @@ function laborTitle(e){
 function daysToDueDate(){
   return state.info.dueDate ? Math.round((new Date(state.info.dueDate + 'T00:00:00') - startOfDay(Date.now())) / DAY_MS) : null;
 }
-function laborLate(){ const d = daysToDueDate(); return d !== null && d <= LATE_PREGNANCY_DAYS; }
+// The week the Home button starts showing: the household's choice, in info.laborWeek.
+function laborWeek(){
+  const w = Number(state.info.laborWeek);
+  return w >= LABOR_WEEK_MIN && w <= LABOR_WEEK_MAX ? w : LABOR_WEEK;
+}
+function laborLate(){ const d = daysToDueDate(); return d !== null && d <= (40 - laborWeek()) * 7; }
 function laborButtonSetting(){ return LABOR_BUTTON[state.info.laborButton] ? state.info.laborButton : 'auto'; }
 function openLabor(){
   state.tab = 'labor'; state.laborPast = null; state.laborForm = null; state.careForm = null;
@@ -5158,11 +5163,17 @@ function laborLiveHTML(){
   return `<button type="button" class="labor-live" data-labor-open><span>${text}</span><b>Open</b></button>`;
 }
 function laborSettingsHTML(){
-  const now = laborButtonSetting(), any = laborRecords().length;
+  const now = laborButtonSetting(), any = laborRecords().length, week = laborWeek();
+  const weeks = Array.from({ length: LABOR_WEEK_MAX - LABOR_WEEK_MIN + 1 }, (_,i) => LABOR_WEEK_MIN + i);
+  const starts = state.info.dueDate ? addDays(startOfDay(Date.now()), daysToDueDate() - (40 - week) * 7) : null;
   return `
   <div class="card">
     <label for="labor-button">Show the labor mode button on Home</label>
     <select id="labor-button">${Object.keys(LABOR_BUTTON).map(k => `<option value="${k}" ${k===now?'selected':''}>${LABOR_BUTTON[k]}</option>`).join('')}</select>
+    ${now === 'auto' ? `
+    <label for="labor-week">Start showing it in</label>
+    <select id="labor-week">${weeks.map(w => `<option value="${w}" ${w===week?'selected':''}>Week ${w}</option>`).join('')}</select>
+    <p class="care-sub" style="margin-top:8px;">${starts ? `Week ${week} ${starts > Date.now() ? 'starts' : 'started'} ${new Date(starts).toLocaleDateString(undefined, { month:'long', day:'numeric', year:'numeric' })}, based on your due date.` : 'Add your due date in Baby\'s Info so the button knows when to appear.'}</p>` : ''}
     <p class="care-sub" style="margin-top:12px;">Labor mode is optional. This applies to everyone in your household, and you can open it from here whenever you need it.</p>
     <button type="button" class="btn" data-labor-open style="margin-top:8px;min-height:44px;">${any ? 'Open labor mode and past records' : 'Open labor mode'}</button>
   </div>`;
@@ -5537,6 +5548,8 @@ function bindLaborEvents(){
   root.querySelectorAll('[data-labor-born]').forEach(b => { b.onclick = () => { openLabor(); openLaborForm('end', null, 'born'); }; });
   const setting = document.getElementById('labor-button');
   if(setting) setting.onchange = () => { setting.blur(); state.info.laborButton = setting.value; saveHousehold('info'); render(); };
+  const week = document.getElementById('labor-week');
+  if(week) week.onchange = () => { week.blur(); state.info.laborWeek = Number(week.value); saveHousehold('info'); render(); };
   if(state.tab !== 'labor') return;
 
   const on = (id, fn) => { const el = document.getElementById(id); if(el) el.onclick = fn; };
