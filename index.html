@@ -326,7 +326,7 @@
      delete buttons going red) keep that AND layer this on top. */
   .btn, nav.tabs button, .checklist-tab, .note-theme-tab, .names-list-tab, .fav-mobile-tab, .settings-tab, .header-tab, .settings-icon-btn,
   .checklist-add-btn, .cat-rename-btn, .cat-delete-btn, .modal-close-btn,
-  .row-menu-btn, .fmt-btn, .gender-tab, .rank-controls button, .who button,
+  .row-menu-btn, .fmt-btn, .gender-tab, .rank-controls button, .who-btn,
   .hamburger-btn, .nav-drawer-links button{
     position: relative; isolation: isolate;
   }
@@ -365,7 +365,7 @@
   .cat-delete-btn:focus-visible, .modal-close-btn:focus-visible, .row-menu-btn:focus-visible,
   .fmt-btn:focus-visible, .gender-tab:focus-visible, .rank-controls button:focus-visible,
   input:focus-visible, select:focus-visible, textarea:focus-visible, .journal-rich-input:focus-visible,
-  .who button:focus-visible, .hamburger-btn:focus-visible, .nav-drawer-links button:focus-visible{
+  .who-btn:focus-visible, .hamburger-btn:focus-visible, .nav-drawer-links button:focus-visible{
     outline: 2px solid var(--md-primary); outline-offset: 2px;
   }
   /* Larger invisible hit area on the smallest standalone icon buttons, pushing their effective
@@ -400,7 +400,7 @@
   .setup-card p.sub{color: var(--md-on-surface-variant); font-size:14.5px; line-height:1.5; margin: 8px 0 22px; text-align:left;}
   .setup-card label, .setup-card input, .setup-card .btn, .setup-card .err{ text-align:left; }
   label{ font: var(--md-type-label-md); color: var(--md-on-surface-variant); display:block; margin: 14px 0 6px; text-transform:uppercase; letter-spacing:.03em; }
-  input[type=text], input[type=date], input[type=number], select, textarea{
+  input[type=text], input[type=tel], input[type=date], input[type=number], select, textarea{
     width:100%; font-family:'Public Sans',sans-serif; font-size:15px;
     padding: 10px 12px; border-radius: var(--md-shape-sm); border: 1.5px solid var(--md-outline);
     background: var(--md-surface-container-lowest); color: var(--md-on-surface);
@@ -486,8 +486,15 @@
   .header-tab.active{ color: var(--md-primary); border-bottom-color: var(--md-primary); font-weight:700; }
   /* Name and Settings pill sit in one row, name to the left of the pill. */
   .who-col{ display:flex; flex-direction:row; align-items:center; gap:10px; }
-  .who{ font-family:'JetBrains Mono',monospace; font-size:12px; color: var(--md-on-surface-variant); }
-  .who button{ background:none; border:none; color:var(--md-primary); font-family:inherit; cursor:pointer; text-decoration:underline; font-size:12px; padding:0; margin-left:6px;}
+  /* The name opens the profile page. */
+  .who-btn{
+    display:flex; align-items:center; gap:6px; min-width:0; max-width:180px; min-height:32px; padding:6px 10px;
+    font: var(--md-type-label-md); color: var(--md-on-surface-variant);
+    background:none; border:1px solid var(--md-outline-variant); border-radius:var(--md-shape-full); cursor:pointer;
+  }
+  .who-btn span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .who-btn svg{ width:16px; height:16px; flex-shrink:0; }
+  .who-btn.active{ color: var(--md-primary); border-color: var(--md-primary); }
   /* M3 tonal button (secondary-container): used for the low-emphasis settings entry point */
   .settings-btn{
     font: var(--md-type-label-md);
@@ -609,7 +616,7 @@
   }
   .names-list-tab.active{ color: var(--md-primary); border-bottom-color: var(--md-primary); font-weight:700; }
 
-  /* Settings page sections (Baby's Info / Appearance / Notifications / Account) — same
+  /* Settings and Profile page sections — same
      underline-tab look as .names-list-tab-row/.names-list-tab, no drag-wrap since these 4
      sections are fixed, not user-created or reordered. */
   .settings-tab-row{ display:flex; align-items:center; gap:2px; margin-bottom:14px; flex-wrap:wrap; }
@@ -1223,6 +1230,16 @@
     .side-switch{ order:3; width:100%; }
     .side-switch button{ flex:1; min-height:38px; }
   }
+  /* On a phone the name gives way (with an ellipsis) so it never runs into the Crib wordmark. */
+  @media(max-width:700px){
+    .topbar-left{ flex:0 0 auto; }
+    .who-col{ flex:1 1 0; min-width:0; justify-content:flex-end; gap:8px; }
+    .settings-btn{ flex-shrink:0; }
+  }
+  @media(max-width:360px){
+    .topbar{ gap:8px; }
+    .who-btn svg, .settings-btn-label{ display:none; }
+  }
   input[type=datetime-local]{
     width:100%; max-width:100%; font-family:'Public Sans',sans-serif; font-size:15px; padding:10px 12px;
     border-radius:var(--md-shape-sm); border:1.5px solid var(--md-outline);
@@ -1295,6 +1312,17 @@
   .care-row-main{ flex:1; min-width:0; }
   .care-row-title{ font-size:14.5px; color:var(--md-on-surface); font-weight:600; overflow-wrap:anywhere; }
   .care-row-meta{ font: var(--md-type-body-sm); color:var(--md-on-surface-variant); overflow-wrap:anywhere; }
+  /* Medical contacts on the profile page */
+  .med-card + .med-card{ margin-top:16px; }
+  .med-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .med-head p{ margin-top:2px; }
+  .med-name{ font-size:16px; font-weight:700; color:var(--md-on-surface); margin-top:14px; overflow-wrap:anywhere; }
+  .med-line{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid var(--md-outline-variant); }
+  .med-name + .med-line{ margin-top:12px; }
+  .med-line > div{ min-width:0; }
+  .med-line .care-row-meta{ display:block; }
+  .med-value{ font-size:14.5px; color:var(--md-on-surface); overflow-wrap:anywhere; white-space:pre-line; }
+  .med-line a{ flex-shrink:0; display:inline-flex; align-items:center; min-height:44px; text-decoration:none; }
   .care-form-actions{ display:flex; gap:10px; margin-top:22px; }
   .care-form-actions .btn{ flex:1; min-height:48px; }
   .side-pill{ font: var(--md-type-label-sm); padding:3px 9px; border-radius:var(--md-shape-full); background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
@@ -2083,7 +2111,7 @@ function nameOfTheDay(){
   // household end up with different "memory" of what was last shown and drift out of sync,
   // which is exactly the bug this replaced. Day-of-year parity still alternates Girl/Boy every
   // single day the same as before when the gender is unknown; once the household has told us
-  // the baby's gender in Settings, suggestions stick to that gender every day instead.
+  // the baby's gender in their profile, suggestions stick to that gender every day instead.
   const today = todayKey();
   const d = new Date();
   const startOfYear = new Date(d.getFullYear(), 0, 0);
@@ -2192,7 +2220,7 @@ document.addEventListener('pointerdown', () => { pressedAt = Date.now(); }, true
 }, 60), true));
 function safeRerenderFromRemote(){
   if(Date.now() - pressedAt < 5000){ redrawAfterPress = true; return; }
-  if(state.careForm || state.laborForm) return; // the new data is already in state and shows once the form closes
+  if(state.careForm || state.laborForm || state.medicalForm) return; // the new data is already in state and shows once the form closes
   const contentEl = document.getElementById('tab-content');
   const active = document.activeElement;
   const typing = active && contentEl && contentEl.contains(active) && (['INPUT','TEXTAREA','SELECT'].includes(active.tagName) || active.isContentEditable);
@@ -2225,6 +2253,7 @@ function attachLiveSync(){
     if(val.sourceList) state.sourceList = val.sourceList;
     if(val.sourceColors) state.sourceColors = val.sourceColors;
     applyLabor(val.labor);
+    state.medical = val.medical || {}; state.medicalLoadError = false;
     applyCare(val.care); // no `if`: a missing node means the last entry was deleted
     if(!state.checklists.some(c => c.id === state.activeChecklistId) && state.checklists.length){
       state.activeChecklistId = state.checklists[0].id;
@@ -2332,7 +2361,14 @@ let state = {
   notesNewOpen: false,
   // Which Settings section is currently shown (underline tabs, same pattern as Checklist's
   // multiple-checklists switcher) — plain per-device view state, never synced, never persisted.
-  settingsTab: 'info',
+  settingsTab: 'sides',
+  // Same, for the profile page (opened from the name in the header).
+  profileTab: 'info',
+  // Doctors and hospital, synced under households/{code}/medical (see Medical contacts).
+  medical: {},
+  medicalLoadError: false,
+  medicalSaveError: false,
+  medicalForm: null,    // { key, draft, original } while one card is being edited
   // Set when loadHousehold() couldn't actually read the household's data from Firebase (e.g. a
   // permissions/auth error) — see loadHousehold(). Deliberately kept separate from "loading" so
   // render() can show a distinct, honest error screen instead of silently falling through to
@@ -2585,7 +2621,7 @@ async function loadHousehold(){
     await saveHousehold('registry');
   }
 
-  await Promise.all([loadCare(), loadLabor()]);
+  await Promise.all([loadCare(), loadLabor(), loadMedical()]);
   state.side = openingSide();
   if(activeLabor()) state.tab = 'labor'; // nobody should have to look for it mid-labor
 
@@ -2678,6 +2714,7 @@ function renderSetup(){
 }
 
 function renderApp(){
+  if(state.tab !== 'profile' || state.profileTab !== 'medical') state.medicalForm = null;
   const w = state.info.dueDate ? weeksFromDueDate(state.info.dueDate) : null;
 
   // Labor mode takes the whole screen, with one way back to the rest of the app.
@@ -2702,8 +2739,8 @@ function renderApp(){
         </div>
         ${sideSwitchHTML()}
         <div class="who-col">
-          <div class="who">${state.name}</div>
-          <button class="settings-btn" id="settings-btn">⚙ Settings</button>
+          <button type="button" class="who-btn ${state.tab==='profile'?'active':''}" id="profile-btn" title="Open profile" aria-label="${escapeHtml(state.name)}, open profile">${personIconSVG()}<span>${escapeHtml(state.name)}</span></button>
+          <button class="settings-btn" id="settings-btn" aria-label="Settings">⚙<span class="settings-btn-label"> Settings</span></button>
         </div>
       </div>
     </div>
@@ -2726,6 +2763,7 @@ function renderApp(){
     state.tab = 'settings';
     render();
   };
+  document.getElementById('profile-btn').onclick = () => openProfile();
   document.getElementById('brand-home-btn').onclick = () => {
     state.tab = 'overview'; state.menuOpen = false; state.openMenuId = null; state.editingId = null;
     state.selectedFactsWeek = null; state.showCatSettings = false; state.showAddNoteTheme = false;
@@ -2761,10 +2799,12 @@ function renderApp(){
   else if(state.tab === 'journal') content.innerHTML = journalHTML();
   else if(state.tab === 'notes') content.innerHTML = notesHTML();
   else if(state.tab === 'settings') content.innerHTML = settingsHTML();
+  else if(state.tab === 'profile') content.innerHTML = profileHTML();
 
   bindTabEvents();
   bindCareEvents();
   bindLaborEvents();
+  bindProfileEvents();
 }
 
 function overviewHTML(w){
@@ -2915,7 +2955,6 @@ function overviewHTML(w){
 }
 
 const SETTINGS_TABS = [
-  { key: 'info', label: "Baby's Info" },
   { key: 'sides', label: 'Pregnancy and Baby' },
   { key: 'labor', label: 'Labor mode' },
   { key: 'care', label: 'Baby tracking' },
@@ -2926,11 +2965,12 @@ const SETTINGS_TABS = [
 
 // Baby tracking settings only matter while the Baby side is showing.
 function settingsTabs(){ return SETTINGS_TABS.filter(t => t.key !== 'care' || sideVisible('post')); }
+function settingsTabKey(){ return settingsTabs().some(t => t.key === state.settingsTab) ? state.settingsTab : 'sides'; }
 function settingsTabRowHTML(){
   return `
   <div class="tab-scroll-wrap">
   <div class="settings-tab-row">
-    ${settingsTabs().map(t => `<button type="button" class="settings-tab ${state.settingsTab===t.key?'active':''}" data-tab="${t.key}">${t.label}</button>`).join('')}
+    ${settingsTabs().map(t => `<button type="button" class="settings-tab ${settingsTabKey()===t.key?'active':''}" data-tab="${t.key}">${t.label}</button>`).join('')}
   </div>
   </div>`;
 }
@@ -2944,36 +2984,10 @@ function settingsHTML(){
   // stale "on" toggle that silently does nothing.
   const notifPermission = (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported';
   const notifPrefs = getNotifPrefs();
-  const activeTab = settingsTabs().some(t => t.key === state.settingsTab) ? state.settingsTab : 'info';
+  const activeTab = settingsTabKey();
 
   let body;
-  if(activeTab === 'info'){
-    body = `
-    <div class="card">
-      <label>Due date</label>
-      <input type="date" id="due-input" value="${state.info.dueDate || ''}" />
-      <label>Birth date <span style="text-transform:none;font-weight:400;">(once baby arrives)</span></label>
-      <input type="date" id="birth-date-input" value="${state.info.birthDate || ''}" max="${toLocalInput(Date.now()).slice(0,10)}" />
-      ${sideVisible('post') ? '' : `<button type="button" class="care-link" id="sides-reveal" style="margin-top:8px;">Baby is here? Turn on the Baby side</button>`}
-      <label>Mother's name</label>
-      <input type="text" id="mother-name" value="${escapeHtml(state.info.motherName || '')}" placeholder="e.g. Jamie" />
-      <label>Father's name</label>
-      <input type="text" id="father-name" value="${escapeHtml(state.info.fatherName || '')}" placeholder="e.g. Alex" />
-      <label>Baby's gender</label>
-      <select id="baby-gender-select">
-        <option value="Boy" ${state.info.gender === 'Boy' ? 'selected' : ''}>Boy</option>
-        <option value="Girl" ${state.info.gender === 'Girl' ? 'selected' : ''}>Girl</option>
-        <option value="" ${!state.info.gender ? 'selected' : ''}>Don't know yet</option>
-      </select>
-      <label>Baby's Name <span style="text-transform:none;font-weight:400;">(optional)</span></label>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <input type="text" id="baby-first-name" value="${escapeHtml(state.info.babyFirstName || '')}" placeholder="First" style="flex:1; min-width:90px;" />
-        <input type="text" id="baby-middle-name" value="${escapeHtml(state.info.babyMiddleName || '')}" placeholder="Middle" style="flex:1; min-width:90px;" />
-        <input type="text" id="baby-last-name" value="${escapeHtml(state.info.babyLastName || '')}" placeholder="Last" style="flex:1; min-width:90px;" />
-      </div>
-      <button class="btn small" id="baby-info-save" style="margin-top:14px;">Save info</button>
-    </div>`;
-  } else if(activeTab === 'sides'){
+  if(activeTab === 'sides'){
     body = sidesSettingsHTML();
   } else if(activeTab === 'labor'){
     body = laborSettingsHTML();
@@ -3032,6 +3046,186 @@ function settingsHTML(){
   }
 
   return `${settingsTabRowHTML()}${body}`;
+}
+
+// ==================== Profile ====================
+// Opened from the name in the header: everything about the family, where Settings is about the app.
+// Another section only needs a line here and a body in profileHTML().
+const PROFILE_TABS = [
+  { key: 'info', label: "Baby's Info" },
+  { key: 'medical', label: 'Medical' },
+];
+function openProfile(tab){
+  if(tab) state.profileTab = tab;
+  state.tab = 'profile'; state.menuOpen = false; state.openMenuId = null; state.editingId = null;
+  render();
+  window.scrollTo(0, 0);
+}
+function personIconSVG(){
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c1.2-3.8 4.2-5.5 8-5.5s6.8 1.7 8 5.5"/></svg>`;
+}
+function profileHTML(){
+  return `
+  <div class="tab-scroll-wrap">
+  <div class="settings-tab-row">
+    ${PROFILE_TABS.map(t => `<button type="button" class="settings-tab ${state.profileTab===t.key?'active':''}" data-profile-tab="${t.key}">${t.label}</button>`).join('')}
+  </div>
+  </div>
+  ${state.profileTab === 'medical' ? medicalHTML() : babyInfoHTML()}`;
+}
+function babyInfoHTML(){
+  return `
+  <div class="card">
+    <label>Due date</label>
+    <input type="date" id="due-input" value="${state.info.dueDate || ''}" />
+    <label>Birth date <span style="text-transform:none;font-weight:400;">(once baby arrives)</span></label>
+    <input type="date" id="birth-date-input" value="${state.info.birthDate || ''}" max="${toLocalInput(Date.now()).slice(0,10)}" />
+    ${sideVisible('post') ? '' : `<button type="button" class="care-link" id="sides-reveal" style="margin-top:8px;">Baby is here? Turn on the Baby side</button>`}
+    <label>Mother's name</label>
+    <input type="text" id="mother-name" value="${escapeHtml(state.info.motherName || '')}" placeholder="e.g. Jamie" />
+    <label>Father's name</label>
+    <input type="text" id="father-name" value="${escapeHtml(state.info.fatherName || '')}" placeholder="e.g. Alex" />
+    <label>Baby's gender</label>
+    <select id="baby-gender-select">
+      <option value="Boy" ${state.info.gender === 'Boy' ? 'selected' : ''}>Boy</option>
+      <option value="Girl" ${state.info.gender === 'Girl' ? 'selected' : ''}>Girl</option>
+      <option value="" ${!state.info.gender ? 'selected' : ''}>Don't know yet</option>
+    </select>
+    <label>Baby's Name <span style="text-transform:none;font-weight:400;">(optional)</span></label>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <input type="text" id="baby-first-name" value="${escapeHtml(state.info.babyFirstName || '')}" placeholder="First" style="flex:1; min-width:90px;" />
+      <input type="text" id="baby-middle-name" value="${escapeHtml(state.info.babyMiddleName || '')}" placeholder="Middle" style="flex:1; min-width:90px;" />
+      <input type="text" id="baby-last-name" value="${escapeHtml(state.info.babyLastName || '')}" placeholder="Last" style="flex:1; min-width:90px;" />
+    </div>
+    <button class="btn small" id="baby-info-save" style="margin-top:14px;">Save info</button>
+  </div>`;
+}
+
+// ---- Medical contacts ----
+// Kept in its own node, households/{code}/medical/{ob|hospital|pediatrician}, apart from info, so
+// it can be shared or hidden on its own once other family members can join a household.
+const MEDICAL_CARDS = [
+  { key: 'ob', title: 'OB-GYN', sub: 'Who is delivering the baby', fields: [
+    { key: 'name', label: "Doctor's name", ph: 'e.g. Dr. Rivera' },
+    { key: 'practice', label: 'Practice' },
+    { key: 'phone', label: 'Office phone', type: 'tel' },
+    { key: 'afterHours', label: 'After-hours phone', type: 'tel' },
+    { key: 'address', label: 'Address', type: 'address' },
+    { key: 'notes', label: 'Notes', type: 'notes', ph: 'e.g. office hours, other doctors in the practice' },
+  ]},
+  { key: 'hospital', title: 'Hospital', sub: 'Where the baby will be born', fields: [
+    { key: 'name', label: 'Hospital or birth center' },
+    { key: 'laborPhone', label: 'Labor and delivery phone', type: 'tel' },
+    { key: 'phone', label: 'Main phone', type: 'tel' },
+    { key: 'address', label: 'Address', type: 'address' },
+    { key: 'notes', label: 'Notes', type: 'notes', ph: 'e.g. where to park, which entrance to use at night' },
+  ]},
+  { key: 'pediatrician', title: 'Pediatrician', sub: "Baby's primary care after the birth", fields: [
+    { key: 'name', label: "Doctor's name", ph: 'e.g. Dr. Chen' },
+    { key: 'practice', label: 'Practice' },
+    { key: 'phone', label: 'Office phone', type: 'tel' },
+    { key: 'afterHours', label: 'After-hours phone', type: 'tel' },
+    { key: 'address', label: 'Address', type: 'address' },
+    { key: 'notes', label: 'Notes', type: 'notes', ph: 'e.g. office hours, first visit' },
+  ]},
+];
+async function loadMedical(){
+  // Read on its own, like the care log, so a refused read here doesn't block the whole app.
+  const r = await fbFetch('medical');
+  state.medicalLoadError = !r.ok;
+  state.medical = r.value || {};
+}
+// A number the phone can dial, with any extension after a pause. Anything that isn't clearly one
+// number (two numbers, letters) gives '' and is shown as plain text instead of dialing wrong.
+function telHref(v){
+  const m = /^\s*(\+?[\d\s().\-]+?)\s*(?:(?:,|;)?\s*(?:extension|ext\.?|x|#)\s*(\d+))?\s*$/i.exec(v || '');
+  if(!m) return '';
+  const digits = m[1].replace(/[^\d+]/g, '');
+  if(digits.length < 3 || digits.length > 16) return '';
+  return `tel:${digits}${m[2] ? ',' + m[2] : ''}`;
+}
+function medicalLineHTML(f, value){
+  let action = '';
+  if(f.type === 'tel' && telHref(value)) action = `<a class="btn ghost small" href="${telHref(value)}" aria-label="Call ${escapeHtml(f.label.toLowerCase())}">Call</a>`;
+  if(f.type === 'address') action = `<a class="btn ghost small" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(value)}" target="_blank" rel="noopener">Map</a>`;
+  return `<div class="med-line"><div><span class="care-row-meta">${f.label}</span><div class="med-value">${escapeHtml(value)}</div></div>${action}</div>`;
+}
+function medicalFormHTML(card){
+  const d = state.medicalForm.draft;
+  return card.fields.map(f => {
+    const id = `med-${f.key}`, v = escapeHtml(d[f.key] || ''), ph = f.ph ? ` placeholder="${escapeHtml(f.ph)}"` : '';
+    return `<label for="${id}">${f.label}</label>` + (f.type === 'notes'
+      ? `<textarea id="${id}" data-med-field="${f.key}" rows="3"${ph}>${v}</textarea>`
+      : `<input type="${f.type === 'tel' ? 'tel' : 'text'}" id="${id}" data-med-field="${f.key}" value="${v}"${ph} autocomplete="off" />`);
+  }).join('') + `
+  <div class="care-form-actions">
+    <button type="button" class="btn ghost" id="med-cancel">Cancel</button>
+    <button type="button" class="btn" id="med-save">Save</button>
+  </div>`;
+}
+function medicalHTML(){
+  if(state.medicalLoadError){
+    return `<div class="care-banner"><span>Crib couldn't load your medical contacts from your shared household.</span><button type="button" class="btn small" id="med-retry">Try again</button></div>`;
+  }
+  const editing = state.medicalForm && state.medicalForm.key;
+  return `${state.medicalSaveError ? `<div class="care-banner"><span>Your last change couldn't be saved to your shared household. Please try saving it again.</span></div>` : ''}
+  ${MEDICAL_CARDS.map(card => {
+    const saved = state.medical[card.key] || {}, filled = card.fields.filter(f => saved[f.key]);
+    let body;
+    if(editing === card.key) body = medicalFormHTML(card);
+    else body = filled.map(f => f.key === 'name' ? `<div class="med-name">${escapeHtml(saved.name)}</div>` : medicalLineHTML(f, saved[f.key])).join('');
+    return `
+    <div class="card med-card" data-med-card="${card.key}">
+      <div class="med-head">
+        <div><h2>${card.title}</h2><p class="care-sub">${card.sub}</p></div>
+        ${editing ? '' : `<button type="button" class="btn ghost small" data-med-edit="${card.key}" aria-label="${filled.length ? 'Edit' : 'Add'} ${card.title}" style="min-height:40px;">${filled.length ? 'Edit' : 'Add'}</button>`}
+      </div>
+      ${body}
+    </div>`;
+  }).join('')}`;
+}
+function saveMedical(){
+  const { key, draft, original } = state.medicalForm;
+  // Only what was changed here is written, so a detail your partner added meanwhile is kept.
+  const changes = {};
+  Object.keys(draft).forEach(k => {
+    const v = draft[k].trim();
+    if(v !== (original[k] || '')) changes[k] = v || null;
+  });
+  state.medicalForm = null;
+  if(!Object.keys(changes).length) return;
+  const next = { ...(state.medical[key] || {}) };
+  Object.keys(changes).forEach(k => { if(changes[k] === null) delete next[k]; else next[k] = changes[k]; });
+  state.medical = { ...state.medical, [key]: next };
+  const failed = e => { console.error('Medical write failed', e); state.medicalSaveError = true; safeRerenderFromRemote(); };
+  if(!fbDb){ failed(new Error('no database')); return; }
+  state.medicalSaveError = false;
+  householdRef(`medical/${key}`).update(changes).catch(failed);
+}
+function bindProfileEvents(){
+  root.querySelectorAll('[data-open-profile]').forEach(b => { b.onclick = () => openProfile(b.dataset.openProfile); });
+  root.querySelectorAll('[data-profile-tab]').forEach(b => { b.onclick = () => { state.profileTab = b.dataset.profileTab; render(); }; });
+  const retry = document.getElementById('med-retry');
+  if(retry) retry.onclick = async () => { retry.disabled = true; await loadMedical(); render(); };
+  root.querySelectorAll('[data-med-edit]').forEach(b => {
+    b.onclick = () => {
+      const saved = state.medical[b.dataset.medEdit] || {};
+      state.medicalForm = { key: b.dataset.medEdit, draft: { ...saved }, original: { ...saved } };
+      render();
+      const first = root.querySelector('[data-med-field]');
+      if(first) first.focus();
+    };
+  });
+  const f = state.medicalForm;
+  if(!f) return;
+  root.querySelectorAll('[data-med-field]').forEach(i => { i.oninput = () => { f.draft[i.dataset.medField] = i.value; }; });
+  const done = () => {
+    render();
+    const card = root.querySelector(`[data-med-card="${f.key}"]`);
+    if(card) card.scrollIntoView({ block: 'nearest' }); // the form was taller than the saved card
+  };
+  document.getElementById('med-cancel').onclick = () => { state.medicalForm = null; done(); };
+  document.getElementById('med-save').onclick = () => { saveMedical(); done(); };
 }
 
 // Small wireframe lego-block icon used for the category settings button — an isometric cube
@@ -4049,6 +4243,8 @@ const SIDE_OPEN = { last:'Whichever was used last', pre:'Pregnancy', post:'Baby'
 function sidesShown(){ const v = (state.info.sides || {}).show; return SIDE_SHOW[v] ? v : 'pre'; }
 function sidesOpen(){ const v = (state.info.sides || {}).open; return SIDE_OPEN[v] ? v : 'last'; }
 function sideVisible(side){ const v = sidesShown(); return v === 'both' || v === side; }
+// Pages opened from the header, the same on both sides.
+const SHARED_PAGES = ['settings', 'profile'];
 function setSides(patch){
   state.info.sides = { show: sidesShown(), open: sidesOpen(), ...patch };
   const saved = saveHousehold('info');
@@ -4067,7 +4263,7 @@ function keepToVisibleSide(){
     state.side = sidesShown();
     state.careForm = null; state.menuOpen = false;
   }
-  if(state.tab !== 'settings' && state.tab !== 'labor' && !SIDE_TABS[state.side].some(t => t.tab === state.tab)) state.tab = 'overview';
+  if(!SHARED_PAGES.includes(state.tab) && state.tab !== 'labor' && !SIDE_TABS[state.side].some(t => t.tab === state.tab)) state.tab = 'overview';
 }
 function sidesSettingsHTML(){
   const show = sidesShown(), open = sidesOpen();
@@ -4094,9 +4290,9 @@ function setSide(side){
   if(side === state.side || !sideVisible(side)) return;
   state.side = side;
   personalSet('side', side);
-  // Journal, Notes and Settings exist on both sides, so stay put on those; anything else goes
+  // Journal, Notes, Settings and the profile exist on both sides, so stay put on those; anything else goes
   // to the other side's home page.
-  if(state.tab !== 'settings' && !SIDE_TABS[side].some(t => t.tab === state.tab)) state.tab = 'overview';
+  if(!SHARED_PAGES.includes(state.tab) && !SIDE_TABS[side].some(t => t.tab === state.tab)) state.tab = 'overview';
   state.openMenuId = null; state.editingId = null; state.careForm = null; state.menuOpen = false;
   state.showCatSettings = false; state.showAddChecklist = false;
   state.showAddNoteTheme = false; state.showNoteThemeSettings = false;
@@ -4934,7 +5130,7 @@ function bindCareEvents(){
   const reveal = document.getElementById('sides-reveal');
   if(reveal) reveal.onclick = () => {
     document.getElementById('baby-info-save').click(); // keep a birth date that was just typed
-    state.settingsTab = 'sides'; render();
+    state.tab = 'settings'; state.settingsTab = 'sides'; render();
   };
   ['unit','tempUnit'].forEach(k => {
     const sel = document.getElementById(`care-setting-${k}`);
@@ -5173,7 +5369,8 @@ function laborSettingsHTML(){
     ${now === 'auto' ? `
     <label for="labor-week">Start showing it in</label>
     <select id="labor-week">${weeks.map(w => `<option value="${w}" ${w===week?'selected':''}>Week ${w}</option>`).join('')}</select>
-    <p class="care-sub" style="margin-top:8px;">${starts ? `Week ${week} ${starts > Date.now() ? 'starts' : 'started'} ${new Date(starts).toLocaleDateString(undefined, { month:'long', day:'numeric', year:'numeric' })}, based on your due date.` : 'Add your due date in Baby\'s Info so the button knows when to appear.'}</p>` : ''}
+    ${starts ? '' : `<button type="button" class="care-link" data-open-profile="info" style="margin-top:8px;">Add your due date in Baby's Info so the button knows when to appear</button>`}
+    <p class="care-sub" style="margin-top:8px;">${starts ? `Week ${week} ${starts > Date.now() ? 'starts' : 'started'} ${new Date(starts).toLocaleDateString(undefined, { month:'long', day:'numeric', year:'numeric' })}, based on your due date.` : ''}</p>` : ''}
     <p class="care-sub" style="margin-top:12px;">Labor mode is optional. This applies to everyone in your household, and you can open it from here whenever you need it.</p>
     <button type="button" class="btn" data-labor-open style="margin-top:8px;min-height:44px;">${any ? 'Open labor mode and past records' : 'Open labor mode'}</button>
   </div>`;
@@ -5786,7 +5983,7 @@ function bindTabEvents(){
     row.onscroll = () => updateTabRowFade(row);
   });
 
-  // Overview / Settings — due date
+  // Overview / Profile — due date
   const dueSave = document.getElementById('due-save');
   if(dueSave){
     dueSave.onclick = async () => {
@@ -6143,8 +6340,8 @@ function bindTabEvents(){
     };
   });
 
-  // Settings — section tabs (Baby's Info / Appearance / Notifications / Account)
-  document.querySelectorAll('.settings-tab').forEach(btn => {
+  // Settings — section tabs (the profile page's tabs look the same but use data-profile-tab)
+  document.querySelectorAll('.settings-tab[data-tab]').forEach(btn => {
     btn.onclick = () => { state.settingsTab = btn.dataset.tab; render(); };
   });
 
@@ -6210,11 +6407,12 @@ function bindTabEvents(){
       state.name = null; state.code = null; state.liveAttached = false;
       state.careLog = {}; state.careSettings = {};
       state.laborLog = {}; state.laborPast = null; state.laborForm = null;
+      state.medical = {}; state.medicalForm = null;
       render();
     };
   }
 
-  // Settings — Baby's Info (due date, parent names, gender) saved together
+  // Profile — Baby's Info (due date, parent names, gender) saved together
   const babyInfoSave = document.getElementById('baby-info-save');
   if(babyInfoSave){
     babyInfoSave.onclick = async () => {
