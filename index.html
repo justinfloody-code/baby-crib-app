@@ -400,21 +400,22 @@
   .setup-card p.sub{color: var(--md-on-surface-variant); font-size:14.5px; line-height:1.5; margin: 8px 0 22px; text-align:left;}
   .setup-card label, .setup-card input, .setup-card .btn, .setup-card .err{ text-align:left; }
   label{ font: var(--md-type-label-md); color: var(--md-on-surface-variant); display:block; margin: 14px 0 6px; text-transform:uppercase; letter-spacing:.03em; }
-  input[type=text], input[type=tel], input[type=date], input[type=number], select, textarea{
+  input[type=text], input[type=tel], input[type=date], input[type=datetime-local], input[type=number], select, textarea{
     width:100%; font-family:'Public Sans',sans-serif; font-size:15px;
     padding: 10px 12px; border-radius: var(--md-shape-sm); border: 1.5px solid var(--md-outline);
     background: var(--md-surface-container-lowest); color: var(--md-on-surface);
     transition: border-color var(--md-duration-short) var(--md-easing-standard);
   }
   input:focus, select:focus, textarea:focus{ outline:none; border-color: var(--md-primary); border-width:2px; }
-  /* Mobile only: native date-picker controls (esp. iOS/Android Safari/Chrome) can render their
-     internal segments at a minimum intrinsic width that ignores our width:100%, pushing the box
-     past its card's border on narrow screens. Shrinking the field's own font-size/padding shrinks
-     that native minimum along with it; box-sizing/max-width are a defensive backstop. Desktop
-     (where there's always enough room) is untouched. */
-  @media(max-width:700px){
-    input[type=date]{ max-width:100%; box-sizing:border-box; font-size:14px; padding:10px 8px; }
+  /* iPhones draw date and time fields as their own kind of button, which ignores box-sizing (so
+     the box runs past its neighbors by its padding and border), sets its own height and centers the
+     text. Turning that style off makes them ordinary boxes; tapping still opens the date picker.
+     The height is fixed because an empty one would otherwise collapse there. */
+  input[type=date], input[type=datetime-local]{
+    -webkit-appearance:none; appearance:none; box-sizing:border-box;
+    min-width:0; max-width:100%; height:41px; text-align:left;
   }
+  input::-webkit-date-and-time-value{ text-align:left; margin:0; }
   select{
     appearance: none; -webkit-appearance: none; -moz-appearance: none;
     padding-right: 30px;
@@ -1239,11 +1240,6 @@
   @media(max-width:360px){
     .topbar{ gap:8px; }
     .who-btn svg, .settings-btn-label{ display:none; }
-  }
-  input[type=datetime-local]{
-    width:100%; max-width:100%; font-family:'Public Sans',sans-serif; font-size:15px; padding:10px 12px;
-    border-radius:var(--md-shape-sm); border:1.5px solid var(--md-outline);
-    background:var(--md-surface-container-lowest); color:var(--md-on-surface);
   }
   .care-head{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
   .care-head h2{ font: var(--md-type-headline-md); }
