@@ -5542,7 +5542,9 @@ async function startFamilyConnection(fid){
   try{
     const register = () => base.child(`parents/${firebase.auth().currentUser.uid}`).set(code);
     // Refused the first time only when the family is brand new, or its setup was cut short.
-    await register().catch(async () => { await base.child('code').set(code); await register(); });
+    // The other parent's phone may be setting it up at the same moment, and only one of the two can
+    // write the code. Registering again is what tells whether it worked.
+    await register().catch(async () => { await base.child('code').set(code).catch(() => {}); await register(); });
   }catch(e){
     console.error('Family sharing unavailable', e);
     if(state.code === code){ state.familyId = null; state.familyError = true; familyRetryAt = Date.now() + 60000; }
