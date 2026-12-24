@@ -1031,6 +1031,15 @@
     display:flex; align-items:center; gap:7px; font-size:13px; font-weight:600;
     color: var(--md-on-surface); font-family:'Public Sans',sans-serif; white-space:nowrap; cursor:pointer;
   }
+  .checklist-sort{ display:flex; align-items:center; gap:10px; margin-top:14px; }
+  .checklist-sort label{ margin:0; white-space:nowrap; }
+  .checklist-sort select{ width:auto; }
+  .standalone-check{
+    display:flex; align-items:flex-start; gap:10px; margin:18px 0 0; cursor:pointer;
+    font-size:14px; font-weight:600; line-height:1.4; letter-spacing:0; text-transform:none; color: var(--md-on-surface);
+  }
+  .standalone-check input{ width:20px; height:20px; margin:0; accent-color: var(--md-primary); flex-shrink:0; cursor:pointer; }
+  .standalone-check small{ display:block; margin-top:2px; font-size:13px; font-weight:400; color: var(--md-on-surface-variant); }
   .hide-completed-toggle input{ width:18px; height:18px; accent-color: var(--md-primary); cursor:pointer; }
 
   .cat-manage-row{ display:flex; flex-wrap:wrap; gap:9px; margin-bottom:16px; }
@@ -2453,6 +2462,34 @@ function normalizeChecklists(list){
     assigneeColors: cl.assigneeColors || {},
   }));
 }
+// A standalone checklist (a go bag, say) isn't tied to pregnancy weeks. The mark lives in
+// info.standaloneLists rather than on the checklist, because phones still on an older version drop
+// checklist fields they don't know when they save. For the same reason items set their week aside
+// in parkedWeek, so those phones and the family copy see plain items with no week set.
+function isStandalone(id){ return !!(state.info.standaloneLists && state.info.standaloneLists[id]); }
+function markStandalone(cl, on){
+  const marks = {...state.info.standaloneLists};
+  if(on) marks[cl.id] = true; else delete marks[cl.id];
+  state.info.standaloneLists = marks;
+  cl.tasks.forEach(t => {
+    if(on){
+      if(t.week != null) t.parkedWeek = t.week;
+      t.week = null;
+    } else {
+      if(t.week == null && t.parkedWeek != null) t.week = t.parkedWeek;
+      delete t.parkedWeek;
+    }
+  });
+}
+function saveChecklistsAndMarks(){
+  return saveHouseholdFields({ checklists: state.checklists, info: state.info });
+}
+// How a standalone checklist is sorted: each person's own choice, remembered on their device.
+const CHECKLIST_SORTS = { cat:'Category', person:'Person', added:'Order added' };
+function checklistSort(id){
+  const mode = (personalGet('checklist-sort') || {})[id];
+  return CHECKLIST_SORTS[mode] ? mode : 'cat';
+}
 // Personal, per-device filter state for a checklist — never synced (see state.checklistFilters above).
 function checklistFilterState(id){
   if(!state.checklistFilters[id]){
@@ -2938,9 +2975,9 @@ function overviewHTML(w){
     || null;
   const heroSubject = babyDisplayName ? `Baby ${escapeHtml(babyDisplayName)}` : 'Your baby';
 
-  // Pulls "this week"/"overdue" tasks from every checklist combined, so the Home page stays a
+  // Pulls "this week"/"overdue" tasks from every checklist tied to weeks, so the Home page stays a
   // single at-a-glance summary regardless of how many checklists exist.
-  const allTasksForHome = (state.checklists || []).flatMap(cl =>
+  const allTasksForHome = (state.checklists || []).filter(cl => !isStandalone(cl.id)).flatMap(cl =>
     cl.tasks.map(t => ({...t, _checklistId: cl.id, _catColors: cl.catColors}))
   );
   const overdueItems = allTasksForHome
@@ -3332,7 +3369,7 @@ function legoIconSVG(){
 
 // sections: [{ list, scope, addLabel, placeholder, manageLabel }]
 // checklistMeta (optional): { id, name, canDelete } — when passed, adds a "Checklist" section
-// at the top of the modal with a rename field and (if canDelete) a delete button, so checklist
+// at the top of the modal with a rename field, the standalone checkbox and (if canDelete) a delete button, so checklist
 // housekeeping lives in the same settings modal as its categories/people instead of the tab row.
 function catSettingsModalHTML(sections, title, checklistMeta){
   return `
@@ -3350,6 +3387,7 @@ function catSettingsModalHTML(sections, title, checklistMeta){
             <input type="text" id="checklist-modal-name-input" value="${escapeHtml(checklistMeta.name)}" />
             <button type="button" class="btn ghost small" id="checklist-modal-rename-btn" data-id="${checklistMeta.id}">Save name</button>
           </div>
+          ${standaloneCheckHTML('checklist-modal-standalone', isStandalone(checklistMeta.id))}
           ${checklistMeta.canDelete ? `<button type="button" class="btn ghost small checklist-modal-delete-btn" data-id="${checklistMeta.id}" style="margin-top:14px;color:#c0392b;border-color:#e3a9a0;">Delete this checklist</button>` : ''}
         </div>` : ''}
         ${sections.map((sec, idx) => `
@@ -3397,6 +3435,14 @@ function checklistTabRowHTML(){
   </div>`;
 }
 
+function standaloneCheckHTML(id, checked){
+  return `
+  <label class="standalone-check">
+    <input type="checkbox" id="${id}" ${checked ? 'checked' : ''}/>
+    <span>Standalone checklist<small>Not tied to pregnancy weeks, so it stays off Home. Sort it by category or person instead.</small></span>
+  </label>`;
+}
+
 function newChecklistModalHTML(){
   return `
   <div class="modal-overlay" id="new-checklist-modal-overlay">
@@ -3408,6 +3454,7 @@ function newChecklistModalHTML(){
       <div class="modal-body">
         <label>Checklist name</label>
         <input type="text" id="new-checklist-name" placeholder="e.g. Hospital Bag" style="margin-top:6px;" />
+        ${standaloneCheckHTML('new-checklist-standalone', false)}
         ${state.checklists.length ? `
         <label style="margin-top:18px;">Copy categories &amp; people from</label>
         <select id="new-checklist-copy-from" style="margin-top:6px;">
@@ -3485,6 +3532,7 @@ function tasksHTML(){
     return `${checklistTabRowHTML()}<div class="card"><div class="empty">No checklists yet.</div></div>${state.showAddChecklist ? newChecklistModalHTML() : ''}`;
   }
   const fs = checklistFilterState(cl.id);
+  const standalone = isStandalone(cl.id), sortBy = checklistSort(cl.id);
   const allCats = cl.catList && cl.catList.length ? cl.catList : TASK_CATS;
   const catOptions = ["All", ...allCats];
   const timeOptions = ["All","Overdue","This week","Upcoming","No week set"];
@@ -3493,7 +3541,9 @@ function tasksHTML(){
 
   let items = cl.tasks.slice();
   if(fs.filterCat !== 'All') items = items.filter(i => i.cat === fs.filterCat);
-  if(fs.filterTime === 'Overdue'){
+  if(standalone){
+    // no weeks here, so a timeframe picked before the switch doesn't apply
+  } else if(fs.filterTime === 'Overdue'){
     items = items.filter(i => !i.done && currentWeek != null && i.week != null && i.week < currentWeek);
   } else if(fs.filterTime === 'This week'){
     items = items.filter(i => currentWeek != null && i.week === currentWeek);
@@ -3506,9 +3556,21 @@ function tasksHTML(){
   if(fs.filterAssignee === 'Unassigned') items = items.filter(i => !i.assignee);
   else if(fs.filterAssignee !== 'All') items = items.filter(i => i.assignee === fs.filterAssignee);
 
+  // Standalone lists group by category or person, in the order those are listed, with unassigned
+  // last. Items keep the order they were added within each group.
+  const groupOf = i => sortBy === 'person' ? (i.assignee || 'Unassigned') : i.cat;
+  if(standalone && sortBy !== 'added'){
+    const order = sortBy === 'person' ? allAssignees : allCats;
+    const rank = i => {
+      if(sortBy === 'person' && !i.assignee) return order.length + 1;
+      const at = order.indexOf(groupOf(i));
+      return at < 0 ? order.length : at;
+    };
+    items.sort((a,b) => rank(a) - rank(b) || String(groupOf(a)).localeCompare(String(groupOf(b))));
+  }
   // Sort: unscheduled (no week set) first, then overdue (not done, week < currentWeek) —
   // oldest week first — then remaining scheduled tasks by week ascending.
-  items.sort((a,b) => {
+  if(!standalone) items.sort((a,b) => {
     const aNoWeek = a.week == null;
     const bNoWeek = b.week == null;
     if(aNoWeek !== bNoWeek) return aNoWeek ? -1 : 1;
@@ -3523,7 +3585,7 @@ function tasksHTML(){
     return `
     <div class="item-row edit-row">
       <input type="text" class="edit-text" value="${escapeHtml(i.text)}" />
-      <input type="number" class="edit-week" value="${i.week != null ? i.week : ''}" placeholder="Week" min="1" max="42" />
+      ${standalone ? '' : `<input type="number" class="edit-week" value="${i.week != null ? i.week : ''}" placeholder="Week" min="1" max="42" />`}
       <select class="edit-cat">
         ${allCats.map(c => `<option ${c===i.cat?'selected':''}>${c}</option>`).join('')}
       </select>
@@ -3537,10 +3599,16 @@ function tasksHTML(){
   }
 
   let rows = '';
-  let lastWeek, opened = false;
+  let lastWeek, lastGroup, opened = false;
   items.forEach(i => {
     const overdue = !i.done && currentWeek != null && i.week != null && i.week < currentWeek;
-    if(!opened || i.week !== lastWeek){
+    if(standalone){
+      if(sortBy !== 'added' && (!opened || groupOf(i) !== lastGroup)){
+        lastGroup = groupOf(i);
+        opened = true;
+        rows += `<div class="week-break"><span>${escapeHtml(lastGroup)}</span><span class="week-break-line"></span></div>`;
+      }
+    } else if(!opened || i.week !== lastWeek){
       lastWeek = i.week;
       opened = true;
       const label = i.week != null ? `Week ${i.week}` : 'No week set';
@@ -3556,8 +3624,8 @@ function tasksHTML(){
     <div class="item-row ${i.done?'done':''}">
       <input type="checkbox" data-id="${i.id}" class="chk" ${i.done?'checked':''}/>
       <div class="txt">${escapeHtml(i.text)}</div>
-      ${i.assignee ? `<span class="assignee-pill" style="background:${assigneeStyleVal.bg};color:${assigneeStyleVal.text};">${escapeHtml(i.assignee)}</span>` : ''}
-      <span class="cat-pill" style="background:${bg};color:${text};">${i.cat}</span>
+      ${i.assignee && !(standalone && sortBy === 'person') ? `<span class="assignee-pill" style="background:${assigneeStyleVal.bg};color:${assigneeStyleVal.text};">${escapeHtml(i.assignee)}</span>` : ''}
+      ${standalone && sortBy === 'cat' ? '' : `<span class="cat-pill" style="background:${bg};color:${text};">${i.cat}</span>`}
       <div class="row-menu">
         <button class="row-menu-btn" data-id="${i.id}">▾</button>
         ${state.openMenuId === i.id ? `
@@ -3568,7 +3636,7 @@ function tasksHTML(){
       </div>
     </div>`;
   });
-  if(items.length === 0) rows = `<div class="empty">No checklist items match this filter.</div>`;
+  if(items.length === 0) rows = `<div class="empty">${standalone && !cl.tasks.length ? 'Nothing on this list yet.' : 'No checklist items match this filter.'}</div>`;
 
   return `
   ${checklistTabRowHTML()}
@@ -3584,7 +3652,7 @@ function tasksHTML(){
     <div class="mobile-controls ${state.checklistControlsOpen ? 'open' : ''}">
       <div class="add-row" style="margin-top:14px;">
         <input type="text" id="new-task" placeholder="Add a to-do…" />
-        <input type="number" id="new-task-week" class="week-input" placeholder="Week" min="1" max="42" />
+        ${standalone ? '' : '<input type="number" id="new-task-week" class="week-input" placeholder="Week" min="1" max="42" />'}
         <select id="new-task-cat">
           ${allCats.map(c => `<option>${c}</option>`).join('')}
         </select>
@@ -3598,9 +3666,9 @@ function tasksHTML(){
         <select id="task-filter-cat">
           ${catOptions.map(c => `<option value="${c}" ${fs.filterCat===c?'selected':''}>${c==='All'?'All categories':c}</option>`).join('')}
         </select>
-        <select id="task-filter-time">
+        ${standalone ? '' : `<select id="task-filter-time">
           ${timeOptions.map(t => `<option value="${t}" ${fs.filterTime===t?'selected':''}>${t==='All'?'All timeframes':t}</option>`).join('')}
-        </select>
+        </select>`}
         <select id="task-filter-assignee">
           ${assigneeOptions.map(p => `<option value="${p}" ${fs.filterAssignee===p?'selected':''}>${p==='All'?'All assignees':p}</option>`).join('')}
         </select>
@@ -3610,6 +3678,13 @@ function tasksHTML(){
         </label>
       </div>
     </div>
+    ${standalone ? `
+    <div class="checklist-sort">
+      <label for="checklist-sort">Sort by</label>
+      <select id="checklist-sort">
+        ${Object.keys(CHECKLIST_SORTS).map(k => `<option value="${k}" ${sortBy===k?'selected':''}>${CHECKLIST_SORTS[k]}</option>`).join('')}
+      </select>
+    </div>` : ''}
     ${rows}
   </div>
   ${state.showCatSettings ? catSettingsModalHTML([
@@ -7195,6 +7270,14 @@ function bindTabEvents(){
   if(timeFilter){
     timeFilter.onchange = () => { fs.filterTime = timeFilter.value; render(); };
   }
+  const sortSelect = document.getElementById('checklist-sort');
+  if(sortSelect){
+    sortSelect.onchange = () => {
+      personalSet('checklist-sort', {...personalGet('checklist-sort'), [cl.id]: sortSelect.value});
+      sortSelect.blur();
+      render();
+    };
+  }
   const assigneeFilter = document.getElementById('task-filter-assignee');
   if(assigneeFilter){
     assigneeFilter.onchange = () => { fs.filterAssignee = assigneeFilter.value; render(); };
@@ -7286,7 +7369,7 @@ function bindTabEvents(){
       const cat = document.getElementById('new-task-cat').value;
       const assignee = document.getElementById('new-task-assignee').value || null;
       if(!inp.value.trim()) return;
-      const week = weekInp.value ? Number(weekInp.value) : null;
+      const week = weekInp && weekInp.value ? Number(weekInp.value) : null;
       cl.tasks.push({id:uid(), text:inp.value.trim(), cat, week, assignee, done:false});
       await saveHousehold('checklists');
       render();
@@ -7328,12 +7411,30 @@ function bindTabEvents(){
       render();
     };
   }
+  const checklistModalStandalone = document.getElementById('checklist-modal-standalone');
+  if(checklistModalStandalone){
+    checklistModalStandalone.onchange = async () => {
+      if(!cl) return;
+      const typedName = document.getElementById('checklist-modal-name-input').value;
+      markStandalone(cl, checklistModalStandalone.checked);
+      state.editingId = null;
+      const saved = saveChecklistsAndMarks();
+      render();
+      // Keep a name typed but not saved yet. Focus stays on the checkbox, which also holds off the
+      // redraw that follows a save and would clear that name.
+      document.getElementById('checklist-modal-name-input').value = typedName;
+      document.getElementById('checklist-modal-standalone').focus();
+      await saved;
+    };
+  }
   root.querySelectorAll('.checklist-modal-delete-btn').forEach(btn => {
     btn.onclick = async () => {
       if(state.checklists.length <= 1) return; // always keep at least one checklist
       const target = state.checklists.find(c => c.id === btn.dataset.id);
       if(!target) return;
       if(!confirm(`Delete the "${target.name}" checklist? This will permanently remove all ${target.tasks.length} item${target.tasks.length===1?'':'s'} in it.`)) return;
+      const wasStandalone = isStandalone(target.id);
+      if(wasStandalone) markStandalone(target, false);
       state.checklists = state.checklists.filter(c => c.id !== target.id);
       delete state.checklistFilters[target.id];
       if(state.activeChecklistId === target.id){
@@ -7343,7 +7444,7 @@ function bindTabEvents(){
       state.openMenuId = null;
       state.editingId = null;
       state.showCatSettings = false;
-      await saveHousehold('checklists');
+      if(wasStandalone) await saveChecklistsAndMarks(); else await saveHousehold('checklists');
       render();
     };
   });
@@ -7366,6 +7467,7 @@ function bindTabEvents(){
       const name = nameInp.value.trim();
       if(!name) return;
       const created = newChecklist(name);
+      const standalone = document.getElementById('new-checklist-standalone').checked;
       const copyFromSel = document.getElementById('new-checklist-copy-from');
       const copyFromId = copyFromSel ? copyFromSel.value : '';
       if(copyFromId){
@@ -7381,7 +7483,8 @@ function bindTabEvents(){
       state.activeChecklistId = created.id;
       personalSet('active-checklist-id', created.id);
       state.showAddChecklist = false;
-      await saveHousehold('checklists');
+      if(standalone){ markStandalone(created, true); await saveChecklistsAndMarks(); }
+      else await saveHousehold('checklists');
       render();
     };
   }
@@ -7677,7 +7780,7 @@ function bindTabEvents(){
         const assigneeSel = row.querySelector('.edit-assignee');
         item.text = text;
         item.cat = cat;
-        item.week = weekInp && weekInp.value ? Number(weekInp.value) : null;
+        if(weekInp) item.week = weekInp.value ? Number(weekInp.value) : null;
         item.assignee = assigneeSel && assigneeSel.value ? assigneeSel.value : null;
         state.editingId = null;
         await saveHousehold('checklists');
