@@ -520,6 +520,9 @@
   .switch input:checked + .switch-track{ background: var(--md-primary); }
   .switch input:checked + .switch-track::before{ transform: translateX(18px); }
   .switch input:focus-visible + .switch-track{ outline: 2px solid var(--md-primary); outline-offset: 2px; }
+  .notif-list .switch-row{ margin:0; padding:10px 0; font:inherit; letter-spacing:0; text-transform:none; cursor:pointer; }
+  .notif-list .switch-row .btn{ white-space:nowrap; }
+  .notif-list > h2 + .switch-row{ margin-top:6px; }
   .notif-status{ margin-top:10px; font-size:12.5px; color: var(--md-on-surface-variant); }
 
   /* M3 primary tabs: pill-shaped, filled-container inactive state, primary fill when active.
@@ -1480,34 +1483,116 @@ try{
   }
 }catch(e){ console.error('Firebase messaging init failed', e); }
 
-// The four independently-toggleable push notification categories. Each has its own on/off
-// switch in Settings; `key` is what's stored in this device's token record under
-// households/{code}/pushTokens/{token}/prefs, and is what the Cloud Function checks before
-// sending that category of push to this device.
+// The independently-toggleable push notification categories. Each has its own on/off switch in
+// Settings; `key` is what's stored in this device's token record under
+// households/{code}/pushTokens/{token}/prefs, and is what the Cloud Functions (functions/index.js)
+// check before sending that category of push to this device.
+// `side` is the side of the app it belongs to: it's listed, and sent, only while the household shows
+// that side. Someone showing both gets both lists. `byDefault` is the setting until someone changes
+// it, and has to match BABY_DEFAULTS in functions/index.js.
 const NOTIF_TYPES = [
-  { key: 'dailyName', label: 'Daily Baby Name of the Day' },
-  { key: 'weeklyUpdate', label: 'New pregnancy week' },
-  { key: 'newNote', label: 'Partner adds a note' },
-  { key: 'newChecklist', label: 'Partner adds a checklist' },
-  { key: 'newName', label: 'Partner adds a name' },
+  { key: 'dailyName', side: 'pre', label: 'Daily Baby Name of the Day', byDefault: true },
+  { key: 'weeklyUpdate', side: 'pre', label: 'New pregnancy week', byDefault: true },
+  { key: 'newNote', side: 'pre', label: 'Partner adds a note', byDefault: true },
+  { key: 'newChecklist', side: 'pre', label: 'Partner adds a checklist', byDefault: true },
+  { key: 'newName', side: 'pre', label: 'Partner adds a name', byDefault: true },
+  { key: 'feedDue', side: 'post', label: 'Time for a feeding', byDefault: true },
+  { key: 'careSleep', side: 'post', log: true, label: 'Sleep', byDefault: false },
+  { key: 'careDiaper', side: 'post', log: true, label: 'Diaper', byDefault: false },
+  { key: 'careHealth', side: 'post', log: true, label: 'Health event', byDefault: false },
+  { key: 'careMilestone', side: 'post', log: true, label: 'Milestone', byDefault: true },
+  { key: 'babyNote', side: 'post', log: true, label: 'Note', byDefault: false },
 ];
 
-// All-true defaults — used ONLY as the assumed state for a device that already has a token from
-// before per-category prefs existed (so upgrading doesn't silently turn off categories someone
-// already opted into under the old single on/off toggle).
-function defaultNotifPrefs(){
-  const obj = {};
-  NOTIF_TYPES.forEach(t => { obj[t.key] = true; });
-  return obj;
+// This device's setting for every category. A device that already had notifications on before the
+// Baby categories existed has choices saved for the Pregnancy ones only: anything missing there was
+// never turned on, while a missing Baby category still has its default.
+function getNotifPrefs(){
+  const saved = personalGet('notif-prefs'), prefs = {};
+  NOTIF_TYPES.forEach(t => {
+    prefs[t.key] = saved && typeof saved[t.key] === 'boolean' ? saved[t.key] : saved && t.side === 'pre' ? false : t.byDefault;
+  });
+  return prefs;
 }
 
-// This device's current per-category preferences. No token yet means every category reads as
-// off (nothing has ever been requested from the browser). A token with no stored prefs (a
-// pre-existing install from before per-category toggles existed) reads as all-on, matching what
-// that single old toggle used to mean.
-function getNotifPrefs(){
-  if(!personalGet('push-token')) return {};
-  return personalGet('notif-prefs') || defaultNotifPrefs();
+// Whether this device gets notifications at all. It only counts as on if it was turned on here AND
+// the browser still allows it, so taking the permission away in the browser's settings shows as off.
+function notifPermission(){ return typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'; }
+function notifsOn(){ return !!personalGet('push-token') && notifPermission() === 'granted'; }
+function feedSchedule(){ return Number(state.careSettings.feedEveryHours) || 0; }
+
+function notifSwitchHTML(attrs, label, sub, checked){
+  return `
+  <label class="switch-row">
+    <span><span class="switch-row-label">${label}</span>${sub ? `<span class="switch-row-sub" style="display:block;">${sub}</span>` : ''}</span>
+    <span class="switch"><input type="checkbox" ${attrs} ${checked ? 'checked' : ''} /><span class="switch-track"></span></span>
+  </label>`;
+}
+function notifSettingsHTML(){
+  const on = notifsOn(), prefs = getNotifPrefs(), every = feedSchedule();
+  const rows = list => list.map(t => {
+    if(t.key !== 'feedDue') return notifSwitchHTML(`class="notif-toggle" data-key="${t.key}"`, t.label, '', prefs[t.key]);
+    if(every) return notifSwitchHTML(`class="notif-toggle" data-key="${t.key}"`, t.label, `${every} hour${every === 1 ? '' : 's'} after the last one started`, prefs[t.key]);
+    return `
+    <div class="switch-row">
+      <div><div class="switch-row-label">${t.label}</div><div class="switch-row-sub">Needs a feeding schedule, so it knows when the next one is due</div></div>
+      <button type="button" class="btn ghost small" id="notif-set-schedule">Set schedule</button>
+    </div>`;
+  }).join('');
+  const of = (side, log) => NOTIF_TYPES.filter(t => t.side === side && !!t.log === log);
+  const permission = notifPermission();
+  return `
+  <div class="card notif-list">
+    ${notifSwitchHTML('id="notif-master"', 'Notifications on this device', on ? '' : 'Turn this on to choose what you hear about', on)}
+    ${state.notifMessage ? `<div class="notif-status" role="status">${escapeHtml(state.notifMessage)}</div>` : ''}
+    ${permission === 'denied' ? `<div class="notif-status">Notifications are blocked for this site in your browser. Change that in your browser's site settings, then try again.</div>` : ''}
+  </div>
+  ${on && sideVisible('pre') ? `
+  <div class="card notif-list"><h2>Pregnancy</h2>${rows(of('pre', false))}</div>` : ''}
+  ${on && sideVisible('post') ? `
+  <div class="card notif-list"><h2>Baby</h2>${rows(of('post', false))}
+    <div class="fam-group">When your partner or a family member logs a</div>${rows(of('post', true))}</div>` : ''}`;
+}
+function bindNotifSettings(){
+  const master = document.getElementById('notif-master');
+  if(master) master.onchange = async () => {
+    master.disabled = true;
+    if(master.checked) await turnOnNotifications();
+    else { await disableNotifications(); state.notifMessage = 'Notifications are off for this device.'; }
+    render();
+  };
+  document.querySelectorAll('.notif-toggle').forEach(cb => {
+    cb.onchange = async () => {
+      cb.disabled = true;
+      await setNotifPref(cb.dataset.key, cb.checked);
+      state.notifMessage = '';
+      render();
+    };
+  });
+  const schedule = document.getElementById('notif-set-schedule');
+  if(schedule) schedule.onclick = () => { state.side = 'post'; personalSet('side', 'post'); state.tab = 'feed'; render(); window.scrollTo(0, 0); };
+  const feedOn = document.getElementById('feed-alert-on');
+  if(feedOn) feedOn.onclick = async () => {
+    feedOn.disabled = true;
+    if(!notifsOn()) await turnOnNotifications();
+    if(notifsOn()) await setNotifPref('feedDue', true);
+    render();
+  };
+}
+async function turnOnNotifications(){
+  const result = await enableNotifications(getNotifPrefs());
+  state.notifMessage =
+    result === 'enabled' ? 'Notifications are on for this device.' :
+    result === 'denied' ? 'Notifications were blocked — allow them for this site in your browser settings, then try again.' :
+    result === 'unsupported' ? `This browser doesn't support push notifications. On an iPhone, add ${BRAND} to your home screen and open it from there.` :
+    'Something went wrong turning that on. Try again in a moment.';
+}
+// Shown under the feeding schedule, since that's what the alert depends on.
+function feedAlertHTML(){
+  if(state.member || !feedSchedule()) return '';
+  if(notifsOn() && getNotifPrefs().feedDue) return `<p class="care-sub" style="margin-top:8px;">This device alerts you when the next feeding is due.</p>`;
+  return `<p class="care-sub" style="margin-top:8px;"><button type="button" class="care-link" id="feed-alert-on">Alert me when the next feeding is due</button></p>
+    ${!notifsOn() && state.notifMessage ? `<div class="notif-status" role="status">${escapeHtml(state.notifMessage)}</div>` : ''}`;
 }
 
 // Turns notifications on for THIS DEVICE: asks the browser for permission, registers the
@@ -1541,37 +1626,24 @@ async function enableNotifications(initialPrefs){
 }
 
 // Turns notifications off for THIS DEVICE only — removes just this device's token from the
-// shared household record (other devices/parents are unaffected) and clears the local flags.
+// shared household record (other devices/parents are unaffected). The choices stay on the device,
+// so turning notifications back on brings them back.
 async function disableNotifications(){
   const token = personalGet('push-token');
-  personalSet('notif-prefs', null);
+  personalSet('notif-prefs', getNotifPrefs());
   personalSet('push-token', '');
   if(token && fbDb && state.code){
     try{ await householdRef(`pushTokens/${token}`).remove(); }catch(e){ console.error(e); }
   }
 }
 
-// Flips one notification category on or off for THIS DEVICE. If no token exists yet and the
-// user is turning something on, this is the first category they've ever enabled, so it triggers
-// the full permission/registration flow (enableNotifications) with just that one category set.
-// If a token already exists, it's a lightweight partial update to that token's stored prefs. If
-// turning a category off leaves every category off, the device is fully deregistered — same end
-// state as the old single toggle being switched off.
+// Flips one notification category on or off for THIS DEVICE.
 async function setNotifPref(key, value){
   const token = personalGet('push-token');
-  const current = getNotifPrefs();
-  const updated = { ...current, [key]: value };
-  if(!token){
-    if(!value) return 'noop';
-    return await enableNotifications(updated);
-  }
-  personalSet('notif-prefs', updated);
-  if(fbDb && state.code){
+  personalSet('notif-prefs', { ...getNotifPrefs(), [key]: value });
+  if(token && fbDb && state.code){
     try{ await householdRef(`pushTokens/${token}/prefs/${key}`).set(value); }catch(e){ console.error(e); }
   }
-  const anyOn = NOTIF_TYPES.some(t => updated[t.key]);
-  if(!anyOn) await disableNotifications();
-  return 'enabled';
 }
 
 function cribIcon(size){
@@ -2529,6 +2601,8 @@ function leaveHousehold(){
     const user = firebase.auth().currentUser;
     if(user) fbDb.ref(`family/${state.member.fid}/devices/${user.uid}`).remove().catch(() => {});
   }
+  // This device's alerts are about the household it's leaving, so they stop with it.
+  if(state.code && !state.member && personalGet('push-token')) disableNotifications();
   stopMember(); stopFamily();
   personalSet('member', null);
   personalSet('display-name', '');
@@ -3085,12 +3159,6 @@ function settingsTabRowHTML(){
 function settingsHTML(){
   const themePref = personalGet('theme-preference') || 'system';
   const colorThemePref = personalGet('color-theme') || '';
-  // A device only counts as "on" if BOTH this device previously turned it on AND the browser
-  // permission is still actually granted — if the user revoked notification permission from their
-  // browser's own settings (outside the app), this reflects that as off rather than showing a
-  // stale "on" toggle that silently does nothing.
-  const notifPermission = (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported';
-  const notifPrefs = getNotifPrefs();
   const activeTab = settingsTabKey();
 
   let body;
@@ -3130,19 +3198,7 @@ function settingsHTML(){
       </select>
     </div>`;
   } else if(activeTab === 'notifications'){
-    body = `
-    <div class="card">
-      ${NOTIF_TYPES.map(t => `
-      <div class="switch-row" style="margin-bottom:14px;">
-        <div class="switch-row-label">${t.label}</div>
-        <label class="switch">
-          <input type="checkbox" class="notif-toggle" data-key="${t.key}" ${(notifPrefs[t.key] && notifPermission === 'granted') ? 'checked' : ''} />
-          <span class="switch-track"></span>
-        </label>
-      </div>`).join('')}
-      ${state.notifMessage ? `<div class="notif-status">${escapeHtml(state.notifMessage)}</div>` : ''}
-      ${notifPermission === 'denied' ? `<div class="notif-status">Notifications are blocked for this site in your browser. Change that in your browser's site settings, then try a toggle again.</div>` : ''}
-    </div>`;
+    body = notifSettingsHTML();
   } else if(state.member){
     body = memberAccountHTML();
   } else {
@@ -5038,7 +5094,8 @@ function careTrackerHTML(type){
     <select id="feed-every">
       <option value="0">No set schedule</option>
       ${[1.5,2,2.5,3,3.5,4,5,6].map(h => `<option value="${h}" ${every===h?'selected':''}>Every ${h} hours</option>`).join('')}
-    </select>`;
+    </select>
+    ${feedAlertHTML()}`;
   } else if(type === 'sleep'){
     const naps = entries.filter(e => !e.running && startOfDay(e.end) === today);
     stats = stat(fmtDur(s.ms), 'slept today') + (naps.length ? stat(fmtDur(Math.max(...naps.map(e => e.end - e.start))), 'longest stretch') : '');
@@ -7209,29 +7266,7 @@ function bindTabEvents(){
     };
   }
 
-  // Settings — notifications (this device only) — one independent toggle per category.
-  document.querySelectorAll('.notif-toggle').forEach(cb => {
-    cb.onchange = async () => {
-      const key = cb.dataset.key;
-      const turningOn = cb.checked;
-      cb.disabled = true;
-      const result = await setNotifPref(key, turningOn);
-      if(turningOn){
-        if(result === 'enabled'){
-          state.notifMessage = 'Notifications are on for this device.';
-        } else {
-          cb.checked = false;
-          state.notifMessage =
-            result === 'denied' ? 'Notifications were blocked — allow them for this site in your browser settings, then try again.' :
-            result === 'unsupported' ? "This browser doesn't support push notifications." :
-            'Something went wrong turning that on. Try again in a moment.';
-        }
-      } else {
-        state.notifMessage = 'Updated your notification settings for this device.';
-      }
-      render();
-    };
-  });
+  bindNotifSettings();
 
   // Settings — leave household
   const switchBtn = document.getElementById('switch-btn');
