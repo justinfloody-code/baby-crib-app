@@ -5,7 +5,8 @@
 //
 // Every alert belongs to a side of the app, Pregnancy or Baby, and is only sent while the household
 // shows that side (Settings, "Pregnancy and Baby"). Pregnancy: name of the day, new week, notes,
-// checklists, names. Baby: feeding due, sleep, diapers, health, milestones, Baby notes.
+// checklists, names. Baby: feeding due, feedings, sleep, diapers, health, milestones, Baby notes.
+// The one exception is a new family member, which is announced whichever side shows.
 //
 // The gender-selection and name-picking logic below (hashString / mulberry32 / todayKey /
 // NAME_SUGGESTIONS) is a DELIBERATE, EXACT copy of nameOfTheDay() from the main app
@@ -201,20 +202,21 @@ function sideShown(info, side){
   return show === "both" || show === side;
 }
 
-// What a Baby alert is set to on a device that has never been asked about it. Same as the
+// What the newer alerts are set to on a device that has never been asked about them. Same as the
 // `byDefault` values of NOTIF_TYPES in the app.
-const BABY_DEFAULTS = { feedDue: true, careSleep: false, careDiaper: false, careHealth: false, careMilestone: true, babyNote: false };
+const NEWER_DEFAULTS = { familyAdded: true, feedDue: true, careFeed: false, careSleep: false, careDiaper: false, careHealth: false, careMilestone: true, babyNote: false };
 
 // Whether a given token record has a given notification category turned on. A token written
 // before per-category prefs existed has no `prefs` field at all — treat that as "everything on"
 // for the Pregnancy categories, matching what the single old all-or-nothing toggle used to mean,
 // so upgrading the app doesn't silently cut off notifications someone already opted into. A token
 // that HAS a `prefs` object just doesn't have `true` recorded for a Pregnancy category the user
-// never turned on. The Baby categories came later, so one that isn't recorded uses its default.
+// never turned on. The categories in NEWER_DEFAULTS came later, so one that isn't
+// recorded uses its default.
 function categoryEnabled(info, key){
   if(!info) return false;
   const saved = info.prefs ? info.prefs[key] : undefined;
-  if(saved === undefined || saved === null) return key in BABY_DEFAULTS ? BABY_DEFAULTS[key] : !info.prefs;
+  if(saved === undefined || saved === null) return key in NEWER_DEFAULTS ? NEWER_DEFAULTS[key] : !info.prefs;
   return !!saved;
 }
 
@@ -441,6 +443,12 @@ function duration(ms){
 // What to say about each kind of entry. The entry's own note is left out, since alerts show on
 // lock screens.
 const CARE_ALERTS = {
+  feed: { category: "careFeed", title: "logged a feeding", body: e => {
+    const length = e.end > e.start ? duration(e.end - e.start) : "";
+    if(e.method === "nursing") return "Nursing" + (length ? `: ${length}` : "");
+    if(e.method === "solids") return "Solids" + (e.food ? `: ${shortText(e.food)}` : "");
+    return "Bottle" + (Number(e.amount) > 0 ? `: ${Number(e.amount)} ${e.unit === "ml" ? "ml" : "oz"}` : "");
+  } },
   sleep: { category: "careSleep", title: "logged a sleep", body: e => `Slept ${duration(e.end - e.start)}` },
   diaper: { category: "careDiaper", title: "logged a diaper", body: e => label(DIAPER_KINDS, e.kind, "Diaper") },
   health: { category: "careHealth", title: "logged a health event", body: e => {
@@ -451,14 +459,14 @@ const CARE_ALERTS = {
   milestone: { category: "careMilestone", title: "logged a milestone", body: e => label(MILESTONES, e.kind, shortText(e.value) || "New milestone") },
 };
 
-function finishedSleep(e){ return !!(e && e.end && !e.running); }
+// A sleep or a timed feed isn't announced until it's over.
+function finished(e){ return !!(e && !e.running && (e.type !== "sleep" || e.end)); }
 
-// Whether this write is the moment to announce: when an entry first appears, or for sleep, when it
-// has both a start and an end. Later edits stay quiet.
+// Whether this write is the moment to announce: when an entry first appears, or if it was
+// started with the timer, when that stops. Later edits stay quiet.
 function isNewlyLogged(type, before, after){
   if(!after || after.deleted || !after.start) return false;
-  if(type === "sleep") return finishedSleep(after) && !finishedSleep(before);
-  return !before;
+  return finished({ ...after, type }) && !(before && finished({ ...before, type }));
 }
 
 // True for the first caller only. Covers an entry being seen in both places, and Firebase
@@ -486,11 +494,11 @@ async function announceCare(code, id, entry){
   }, { url: "./index.html" }, who, alert.category);
 }
 
-// ---- 5. "Someone logged a sleep, diaper, health event or milestone" push ----
+// ---- 5. "Someone logged a feeding, sleep, diaper, health event or milestone" push ----
 exports.careLogPush = onValueWritten("households/{code}/care/log/{id}", async (event) => {
   const { code, id } = event.params, before = event.data.before.val(), after = event.data.after.val();
   const type = (after || before).type;
-  if(type === "feed") return trackFeed(code, id, after);
+  if(type === "feed") await trackFeed(code, id, after);
   if(!Object.prototype.hasOwnProperty.call(CARE_ALERTS, type) || !isNewlyLogged(type, before, after)) return;
   await announceCare(code, id, after);
 });
@@ -499,14 +507,31 @@ exports.familyCareLogPush = onValueWritten("family/{fid}/care/{type}/{id}", asyn
   const { fid, type, id } = event.params, before = event.data.before.val(), after = event.data.after.val();
   if(!after) return;                 // removed here after being dealt with in the household
   if(!before && after.h) return;     // `h` marks a copy of something the household already has
-  if(type !== "feed" && (!Object.prototype.hasOwnProperty.call(CARE_ALERTS, type) || !isNewlyLogged(type, before, after))) return;
+  if(!Object.prototype.hasOwnProperty.call(CARE_ALERTS, type)) return;
+  const announce = isNewlyLogged(type, before, after);
+  if(type !== "feed" && !announce) return;
   const code = (await db.ref(`family/${fid}/code`).once("value")).val();
   if(!code) return;
-  if(type === "feed") return trackFeed(code, id, after);
-  await announceCare(code, id, { ...after, type });
+  if(type === "feed") await trackFeed(code, id, after);
+  if(announce) await announceCare(code, id, { ...after, type });
 });
 
-// ---- 6. "Time for a feeding" push ----
+// ---- 6. "Partner added a family member" push ----
+// Only parents have notifications, so this only ever reaches the other parent.
+exports.familyAddedPush = onValueWritten("family/{fid}/members/{mid}", async (event) => {
+  const { fid, mid } = event.params, member = event.data.after.val();
+  if(event.data.before.exists() || !member || !member.name) return;
+  const code = (await db.ref(`family/${fid}/code`).once("value")).val();
+  if(!code) return;
+  const { pushTokens } = await alertSettings(code);
+  if(!(await claimAlert(code, `member-${mid}`, Date.now()))) return;
+  await sendPushToTokens(code, pushTokens, {
+    title: `${shortText(member.by) || "Your partner"} added a family member`,
+    body: shortText(member.name) + (member.rel ? `, ${shortText(member.rel)}` : ""),
+  }, { url: "./index.html" }, member.by, "familyAdded");
+});
+
+// ---- 7. "Time for a feeding" push ----
 // The next feeding is due a set number of hours after the last one started, the same as "Next
 // around" in the app. feedDue/{code} holds the latest feed for each household that has a feeding
 // schedule, so checking every few minutes doesn't mean reading every household.

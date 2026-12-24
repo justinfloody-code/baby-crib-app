@@ -1488,15 +1488,18 @@ try{
 // households/{code}/pushTokens/{token}/prefs, and is what the Cloud Functions (functions/index.js)
 // check before sending that category of push to this device.
 // `side` is the side of the app it belongs to: it's listed, and sent, only while the household shows
-// that side. Someone showing both gets both lists. `byDefault` is the setting until someone changes
-// it, and has to match BABY_DEFAULTS in functions/index.js.
+// that side. Someone showing both gets both lists. Side 'any' is listed with the main switch and
+// doesn't depend on the side. `byDefault` is the setting until someone changes
+// it, and has to match NEWER_DEFAULTS in functions/index.js.
 const NOTIF_TYPES = [
+  { key: 'familyAdded', side: 'any', label: 'Partner adds a family member', byDefault: true },
   { key: 'dailyName', side: 'pre', label: 'Daily Baby Name of the Day', byDefault: true },
   { key: 'weeklyUpdate', side: 'pre', label: 'New pregnancy week', byDefault: true },
   { key: 'newNote', side: 'pre', label: 'Partner adds a note', byDefault: true },
   { key: 'newChecklist', side: 'pre', label: 'Partner adds a checklist', byDefault: true },
   { key: 'newName', side: 'pre', label: 'Partner adds a name', byDefault: true },
   { key: 'feedDue', side: 'post', label: 'Time for a feeding', byDefault: true },
+  { key: 'careFeed', side: 'post', log: true, label: 'Feeding', byDefault: false },
   { key: 'careSleep', side: 'post', log: true, label: 'Sleep', byDefault: false },
   { key: 'careDiaper', side: 'post', log: true, label: 'Diaper', byDefault: false },
   { key: 'careHealth', side: 'post', log: true, label: 'Health event', byDefault: false },
@@ -1505,8 +1508,8 @@ const NOTIF_TYPES = [
 ];
 
 // This device's setting for every category. A device that already had notifications on before the
-// Baby categories existed has choices saved for the Pregnancy ones only: anything missing there was
-// never turned on, while a missing Baby category still has its default.
+// newer categories existed has choices saved for the Pregnancy ones only: anything missing there was
+// never turned on, while any other missing category still has its default.
 function getNotifPrefs(){
   const saved = personalGet('notif-prefs'), prefs = {};
   NOTIF_TYPES.forEach(t => {
@@ -1544,6 +1547,7 @@ function notifSettingsHTML(){
   return `
   <div class="card notif-list">
     ${notifSwitchHTML('id="notif-master"', 'Notifications on this device', on ? '' : 'Turn this on to choose what you hear about', on)}
+    ${on ? rows(of('any', false)) : ''}
     ${state.notifMessage ? `<div class="notif-status" role="status">${escapeHtml(state.notifMessage)}</div>` : ''}
     ${permission === 'denied' ? `<div class="notif-status">Notifications are blocked for this site in your browser. Change that in your browser's site settings, then try again.</div>` : ''}
   </div>
@@ -5460,7 +5464,7 @@ setInterval(() => {
 //   family/{familyId}/
 //     code                 the household code, readable by parents only. Knowing it is what makes a
 //                          phone a parent, recorded at parents/{uid}
-//     members/{memberId}   { name, rel, code: joinCode, createdAt, access: { feed:'add', notes:'view', … } }
+//     members/{memberId}   { name, rel, code: joinCode, createdAt, by, access: { feed:'add', notes:'view', … } }
 //     devices/{uid}        { m: memberId, code: joinCode }, written by a member's phone when it joins
 //     about/d              baby's age and name, and units, for every member (JSON text)
 //     pages/{section}      { v, d } a read-only copy of that section (JSON text)
@@ -5680,7 +5684,7 @@ async function saveFamilyMember(d){
   }
   const id = randomKey(12), code = randomKey(8, JOIN_LETTERS);
   await fbDb.ref().update({
-    [`${F}/members/${id}`]: { name: d.name, rel: d.rel, access, code, createdAt: Date.now() },
+    [`${F}/members/${id}`]: { name: d.name, rel: d.rel, access, code, createdAt: Date.now(), by: state.name },
     [`familyCodes/${code}`]: { f: state.familyId, m: id },
   });
   return id;
